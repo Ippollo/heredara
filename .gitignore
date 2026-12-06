@@ -1,0 +1,43 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Security
+.env
+firebase-service-account.json
+
+# Temporary analysis files
+build-output*.txt
+test-output.txt
+test-results.txt
+tsc-errors.txt
+functions/lib/
+
+# Real config values (client and functions); only the .example files are tracked
+.env.*
+!.env.example
+
+# Local deploy config (see .firebaserc.example) and hosting cache
+.firebaserc
+.firebase/

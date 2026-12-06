@@ -1,0 +1,27 @@
+import React from 'react';
+import { HeredaraLogo } from '../HeredaraLogo';
+import { version } from '../../package.json';
+
+const AboutTab: React.FC = () => {
+    return (
+        <div className="flex flex-col items-center justify-center py-12 text-center animate-in fade-in slide-in-from-bottom-2 duration-500">
+            <div className="w-24 h-24 bg-linear-to-br from-brand-100 to-brand-50 rounded-3xl flex items-center justify-center mb-6 text-brand-600 shadow-inner border border-brand-100">
+                <HeredaraLogo className="w-12 h-12" />
+            </div>
+            <h3 className="text-3xl font-serif font-bold text-brand-900 mb-2">Heredara</h3>
+            <p className="text-brand-600 font-medium mb-8">Version {version}</p>
+
+            <div className="max-w-md text-gray-500 text-sm leading-relaxed space-y-4">
+                <p>
+                    Heredara is designed to help you capture your thoughts effortlessly. Your
+                    entries are stored in your private cloud account, protected by sign-in and
+                    access rules. An optional passcode locks the app on this device; it does not
+                    encrypt your entries.
+                </p>
+                <p>Built with Gemini AI for intelligent reflection.</p>
+            </div>
+        </div>
+    );
+};
+
+export default AboutTab;

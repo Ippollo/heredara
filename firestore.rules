@@ -1,0 +1,29 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default: Deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // User Data: Allow only if auth.uid matches the document/folder owner
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+      
+      // Subcollections (entries, etc.). aiUsage (AI usage counters) and mentorMemory
+      // (Mentor entry embeddings) are written only by Cloud Functions (Admin SDK), so
+      // the owner can read them but not write them.
+      match /{collection}/{document=**} {
+        allow read: if request.auth != null && request.auth.uid == userId;
+        allow write: if request.auth != null && request.auth.uid == userId
+          && !(collection in ['aiUsage', 'mentorMemory']);
+      }
+    }
+
+    // User Profiles: Allow users to read/write their own Core Profile
+    match /user_profiles/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+  }
+}

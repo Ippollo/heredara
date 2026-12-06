@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+# Cancel a run when a newer commit lands on the same branch / PR.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Type check, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Placeholder client config so the build and tests run without real Firebase values.
+    # Nothing here is a real project or a secret; the app only needs the variables to exist.
+    env:
+      VITE_FIREBASE_API_KEY: ci-placeholder-api-key
+      VITE_FIREBASE_AUTH_DOMAIN: ci-project.firebaseapp.com
+      VITE_FIREBASE_PROJECT_ID: ci-project
+      VITE_FIREBASE_STORAGE_BUCKET: ci-project.firebasestorage.app
+      VITE_FIREBASE_APP_ID: 1:000000000000:web:0000000000000000000000
+      VITE_RECAPTCHA_SITE_KEY: ci-placeholder-site-key
+    steps:
+      - uses: actions/checkout@v7
+
+      # Node 22 matches functions/package.json engines (the deployed runtime) and
+      # satisfies the root toolchain (Vite 8 needs ^20.19 || >=22.12, jsdom 29 needs
+      # ^22.13, firebase-admin needs >=22).
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            functions/package-lock.json
+
+      # --ignore-scripts: no install-time scripts run in CI.
+      # Both installs are needed: test/functions/ imports code from functions/.
+      - name: Install root dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Install functions dependencies
+        working-directory: functions
+        run: npm ci --ignore-scripts
+
+      - name: Type check (app)
+        run: npm run typecheck
+
+      # Blocking on errors only; warnings (exhaustive-deps etc.) do not fail the step.
+      - name: Lint (app)
+        run: npm run lint
+
+      # tsc --noEmit is enough here: functions/lib is not committed, and deploy
+      # builds it (firebase.json predeploy).
+      - name: Type check (functions)
+        working-directory: functions
+        run: npx tsc --noEmit
+
+      - name: Test
+        run: npm run test -- --run
+
+      # Runs the secretGuard plugin; fails if a credential reaches the bundle.
+      - name: Build
+        run: npm run build

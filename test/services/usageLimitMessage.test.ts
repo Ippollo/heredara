@@ -1,0 +1,140 @@
+// A fixed time zone, set before any Date is formatted, so the local times are exact.
+process.env.TZ = 'America/New_York';
+
+import { describe, it, expect } from 'vitest';
+import {
+    getUsageLimitMessage,
+    isUsageLimitError,
+    usageLimitMessageOr,
+    formatResetTime,
+    USAGE_UNAVAILABLE_MESSAGE,
+} from '../../services/usageLimitMessage';
+
+// 10:00 AM on 2 Dec 2026 in New York. The server resets at midnight UTC = 7:00 PM here.
+const NOW = new Date('2026-12-02T15:00:00.000Z');
+const DAY_RESET = '2026-12-03T00:00:00.000Z';
+
+/** Like a Firebase FunctionsError. */
+const functionsError = (code: string, message: string, details?: unknown) =>
+    Object.assign(new Error(message), { code: `functions/${code}`, details });
+
+const limit = (group: string, cap: number, period: 'day' | 'month', resetsAt: string) =>
+    functionsError('resource-exhausted', 'server text, resets at midnight UTC', {
+        group,
+        cap,
+        period,
+        resetsAt,
+    });
+
+const clean = (text: string | null) => text?.replace(/\s/g, ' ') ?? null;
+
+describe('getUsageLimitMessage', () => {
+    it('builds the daily message with the reset time in local time', () => {
+        expect(clean(getUsageLimitMessage(limit('mentor', 75, 'day', DAY_RESET), NOW))).toBe(
+            "You've reached today's limit for Mentor messages (75). It resets at 7:00 PM."
+        );
+    });
+
+    it('uses the friendly name of each group', () => {
+        const names: Record<string, string> = {
+            transcribe: 'transcriptions',
+            analyze: 'entry analyses',
+            mentor: 'Mentor messages',
+            search: 'Journal searches',
+            insight: 'insights',
+            image: 'images',
+            portalChat: 'portal chat messages',
+        };
+        for (const [group, name] of Object.entries(names)) {
+            expect(getUsageLimitMessage(limit(group, 3, 'day', DAY_RESET), NOW)).toContain(
+                `limit for ${name} (3)`
+            );
+        }
+    });
+
+    it('adds the day when the reset is not today in local time', () => {
+        // 7:30 PM on 2 Dec local: the next reset is tomorrow.
+        const evening = new Date('2026-12-03T00:30:00.000Z');
+        const message = getUsageLimitMessage(
+            limit('image', 5, 'day', '2026-12-04T00:00:00.000Z'),
+            evening
+        );
+        expect(clean(message)).toBe(
+            "You've reached today's limit for images (5). It resets tomorrow at 7:00 PM."
+        );
+    });
+
+    it('builds the monthly message with the date', () => {
+        // Midnight local on January 1 (5:00 AM UTC).
+        const message = getUsageLimitMessage(
+            limit('image', 100, 'month', '2027-01-01T05:00:00.000Z'),
+            NOW
+        );
+        expect(message).toBe(
+            "You've reached this month's limit for images (100). It resets on January 1."
+        );
+    });
+
+    it('adds the local time to a monthly reset that is not at local midnight', () => {
+        const message = getUsageLimitMessage(
+            limit('image', 100, 'month', '2027-01-01T00:00:00.000Z'),
+            NOW
+        );
+        expect(clean(message)).toBe(
+            "You've reached this month's limit for images (100). It resets on December 31 at 7:00 PM."
+        );
+    });
+
+    it("keeps the server's turned-off message when the cap is 0", () => {
+        const error = functionsError('resource-exhausted', 'Images are turned off for now.', {
+            group: 'image',
+            cap: 0,
+            period: 'day',
+            resetsAt: DAY_RESET,
+        });
+        expect(getUsageLimitMessage(error, NOW)).toBe('Images are turned off for now.');
+    });
+
+    it('answers "Try again in a moment." when the usage check failed', () => {
+        const error = functionsError('unavailable', 'Try again in a moment.');
+        expect(getUsageLimitMessage(error)).toBe(USAGE_UNAVAILABLE_MESSAGE);
+        expect(getUsageLimitMessage({ code: 'unavailable' })).toBe('Try again in a moment.');
+    });
+
+    it('returns null for an error that is not a usage limit', () => {
+        expect(getUsageLimitMessage(new Error('boom'))).toBeNull();
+        expect(getUsageLimitMessage(functionsError('internal', 'x'))).toBeNull();
+        expect(getUsageLimitMessage(functionsError('not-found', 'x'))).toBeNull();
+        expect(getUsageLimitMessage(undefined)).toBeNull();
+        expect(getUsageLimitMessage('resource-exhausted')).toBeNull();
+        expect(isUsageLimitError(new Error('boom'))).toBe(false);
+        expect(usageLimitMessageOr(new Error('boom'), 'fallback')).toBe('fallback');
+    });
+
+    it('finds the limit through wrappers that keep the cause', () => {
+        const inner = limit('analyze', 20, 'day', DAY_RESET);
+        const wrapped = new Error('Entry analysis failed: x', { cause: inner });
+        const twice = new Error('outer', { cause: wrapped });
+        expect(clean(getUsageLimitMessage(twice, NOW))).toBe(
+            "You've reached today's limit for entry analyses (20). It resets at 7:00 PM."
+        );
+        expect(isUsageLimitError(wrapped)).toBe(true);
+    });
+
+    it('does not follow a cause loop forever', () => {
+        const a: Error & { cause?: unknown } = new Error('a');
+        a.cause = a;
+        expect(getUsageLimitMessage(a)).toBeNull();
+    });
+
+    it("falls back to the server's own message when details are missing", () => {
+        const error = functionsError('resource-exhausted', 'You have used it up.');
+        expect(getUsageLimitMessage(error)).toBe('You have used it up.');
+    });
+});
+
+describe('formatResetTime', () => {
+    it('is empty for an invalid date', () => {
+        expect(formatResetTime('nope', NOW)).toBe('');
+    });
+});

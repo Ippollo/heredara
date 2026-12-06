@@ -1,0 +1,387 @@
+@import 'tailwindcss';
+
+/* Edge Browser Compatibility Fix for Settings Modal */
+/* Tailwind v4 responsive flex-direction variants don't work correctly in Edge */
+@media (min-width: 768px) {
+    .settings-sidebar {
+        flex-direction: column !important;
+    }
+    .settings-sidebar-nav {
+        flex-direction: column !important;
+        flex: initial !important;
+    }
+    .settings-modal-container {
+        flex-direction: row !important;
+    }
+}
+
+/* Tailwind v4 Theme Configuration */
+@theme {
+    /* Font Families */
+    --font-sans: 'Inter', sans-serif;
+    --font-serif: 'Merriweather', serif;
+
+    /* Brand Colors - Reference CSS variables for theming */
+    --color-brand-50: var(--brand-50);
+    --color-brand-100: var(--brand-100);
+    --color-brand-200: var(--brand-200);
+    --color-brand-300: var(--brand-300);
+    --color-brand-400: var(--brand-400);
+    --color-brand-500: var(--brand-500);
+    --color-brand-600: var(--brand-600);
+    --color-brand-700: var(--brand-700);
+    --color-brand-800: var(--brand-800);
+    --color-brand-900: var(--brand-900);
+
+    /* Paper Colors */
+    --color-paper-50: var(--paper-50);
+    --color-paper-100: var(--paper-100);
+    --color-paper-200: var(--paper-200);
+    --color-paper-300: var(--paper-300);
+
+    /* Surface Colors - for cards/modals that stay "content-like" */
+    --color-surface: var(--surface);
+    --color-surface-text: var(--surface-text);
+    --color-surface-muted: var(--surface-muted);
+}
+
+/* ======= Theme Definitions ======= */
+
+/* Theme: Earthy (Default) */
+:root {
+    --brand-50: #fdf8f6;
+    --brand-100: #f2e8e5;
+    --brand-200: #eaddd7;
+    --brand-300: #e0cec7;
+    --brand-400: #d2bab0;
+    --brand-500: #a18072;
+    --brand-600: #7f6255;
+    --brand-700: #725548;
+    --brand-800: #5d453b;
+    --brand-900: #4a372f;
+    --paper-50: #fdfbf7;
+    --paper-100: #f8f5f2;
+    --paper-200: #f4ebe4;
+    --paper-300: #e3d5ca;
+
+    /* Surface colors for cards/modals that stay "content-like" */
+    --surface: #ffffff;
+    --surface-text: #4a372f;
+    --surface-muted: #7f6255;
+
+    /* Body defaults */
+    background-color: var(--brand-50);
+    color: var(--brand-900);
+}
+
+/* Theme: Stone (Neutral greys - softer) */
+[data-theme='stone'] {
+    --brand-50: #fafaf9;
+    --brand-100: #f5f5f4;
+    --brand-200: #e7e5e4;
+    --brand-300: #d6d3d1;
+    --brand-400: #a8a29e;
+    --brand-500: #78716c;
+    --brand-600: #57534e;
+    --brand-700: #57534e;
+    --brand-800: #44403c;
+    --brand-900: #57534e;
+    --paper-50: #fafaf9;
+    --paper-100: #f5f5f4;
+    --paper-200: #e7e5e4;
+    --paper-300: #d6d3d1;
+
+    --surface: #ffffff;
+    --surface-text: #44403c;
+    --surface-muted: #6f6863;
+}
+
+/* Theme: Sage (Muted green tones) */
+[data-theme='sage'] {
+    --brand-50: #f6f7f4;
+    --brand-100: #e8ebe3;
+    --brand-200: #d4dbc9;
+    --brand-300: #b5c4a3;
+    --brand-400: #94a97d;
+    --brand-500: #758a5e;
+    --brand-600: #5c6e49;
+    --brand-700: #4a573c;
+    --brand-800: #3d4733;
+    --brand-900: #343d2d;
+    --paper-50: #f8f9f6;
+    --paper-100: #f0f2eb;
+    --paper-200: #e4e8dc;
+    --paper-300: #d4dbc9;
+
+    --surface: #ffffff;
+    --surface-text: #343d2d;
+    --surface-muted: #5c6e49;
+}
+
+/* Theme: Rose (Warm pink/blush tones) */
+[data-theme='rose'] {
+    --brand-50: #fdf6f6;
+    --brand-100: #fbe8e8;
+    --brand-200: #f5d0d0;
+    --brand-300: #ecabab;
+    --brand-400: #df7f7f;
+    --brand-500: #c85a5a;
+    --brand-600: #a84444;
+    --brand-700: #8b3838;
+    --brand-800: #733232;
+    --brand-900: #612e2e;
+    --paper-50: #fdf8f7;
+    --paper-100: #faf0ef;
+    --paper-200: #f5e0de;
+    --paper-300: #eccecc;
+
+    --surface: #ffffff;
+    --surface-text: #612e2e;
+    --surface-muted: #a84444;
+}
+
+/* Theme: Slate (Cool blue-grey tones) */
+[data-theme='slate'] {
+    --brand-50: #f8fafc;
+    --brand-100: #f1f5f9;
+    --brand-200: #e2e8f0;
+    --brand-300: #cbd5e1;
+    --brand-400: #94a3b8;
+    --brand-500: #64748b;
+    --brand-600: #475569;
+    --brand-700: #334155;
+    --brand-800: #1e293b;
+    --brand-900: #0f172a;
+    --paper-50: #f8fafc;
+    --paper-100: #f1f5f9;
+    --paper-200: #e2e8f0;
+    --paper-300: #cbd5e1;
+
+    --surface: #ffffff;
+    --surface-text: #1e293b;
+    --surface-muted: #475569;
+}
+
+/* Theme: Lavender (Soft purple tones) */
+[data-theme='lavender'] {
+    --brand-50: #faf8ff;
+    --brand-100: #f3edff;
+    --brand-200: #e9deff;
+    --brand-300: #d4c4fc;
+    --brand-400: #b89df8;
+    --brand-500: #9d72f2;
+    --brand-600: #8447e3;
+    --brand-700: #7840cb;
+    --brand-800: #6435a6;
+    --brand-900: #532e87;
+    --paper-50: #fbf9ff;
+    --paper-100: #f5f1ff;
+    --paper-200: #ece5ff;
+    --paper-300: #ddd1fc;
+
+    --surface: #ffffff;
+    --surface-text: #532e87;
+    --surface-muted: #7840cb;
+}
+
+/* Theme: Sand (Warm beige/tan tones) */
+[data-theme='sand'] {
+    --brand-50: #fdfbf7;
+    --brand-100: #f9f3e8;
+    --brand-200: #f2e4ce;
+    --brand-300: #e8d0ab;
+    --brand-400: #dbb77f;
+    --brand-500: #c99c5b;
+    --brand-600: #8c6638;
+    --brand-700: #785430;
+    --brand-800: #65472f;
+    --brand-900: #523a26;
+    --paper-50: #fdfcf9;
+    --paper-100: #faf6ee;
+    --paper-200: #f5ece0;
+    --paper-300: #ebdbc8;
+
+    --surface: #ffffff;
+    --surface-text: #523a26;
+    --surface-muted: #8c6638;
+}
+
+/* Theme: Navy (Deep blue accent) */
+[data-theme='navy'] {
+    --brand-50: #f5f7fa;
+    --brand-100: #e8ecf4;
+    --brand-200: #d5dce9;
+    --brand-300: #b4c2d8;
+    --brand-400: #8da1c3;
+    --brand-500: #6e84af;
+    --brand-600: #556894;
+    --brand-700: #4a5a7e;
+    --brand-800: #404c68;
+    --brand-900: #384256;
+    --paper-50: #f7f8fb;
+    --paper-100: #eef1f6;
+    --paper-200: #dfe4ed;
+    --paper-300: #c9d2e1;
+
+    --surface: #ffffff;
+    --surface-text: #384256;
+    --surface-muted: #4a5a7e;
+}
+
+/* Onboarding Progress Bar */
+.onboarding-progress-bar {
+    height: 100%;
+    background-color: var(--brand-600);
+    transition: all 500ms ease-out;
+    width: var(--progress-width, 0%);
+}
+
+/* Rich text editor min-height */
+.min-h-editor {
+    min-height: 100px;
+}
+
+/* Light color scheme for date inputs */
+.light-scheme {
+    color-scheme: light;
+}
+
+/* Voice clone progress bar */
+.clone-progress-bar {
+    transition: all 1000ms ease-out;
+    width: var(--clone-progress, 0%);
+}
+
+/* ======= Loading Animation Keyframes ======= */
+
+/* Living Lines - Story Processing */
+@keyframes line-write {
+    0% {
+        width: 0;
+        opacity: 0.5;
+    }
+    30% {
+        width: 100%;
+        opacity: 1;
+    }
+    90% {
+        width: 100%;
+        opacity: 0;
+    }
+    100% {
+        width: 0;
+        opacity: 0;
+    }
+}
+.animate-line-write {
+    width: 100%;
+    animation: line-write 2s ease-in-out infinite;
+}
+
+/* Thinking Sparkle - AI Analysis */
+@keyframes sparkle-float {
+    0%,
+    100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 0.8;
+    }
+    50% {
+        transform: scale(1.1) rotate(10deg);
+        opacity: 1;
+    }
+}
+.animate-sparkle-float {
+    animation: sparkle-float 4s ease-in-out infinite;
+}
+
+@keyframes twinkle {
+    0%,
+    100% {
+        transform: scale(0.5);
+        opacity: 0;
+    }
+    50% {
+        transform: scale(1);
+        opacity: 0.8;
+    }
+}
+.animate-twinkle {
+    animation: twinkle 3s ease-in-out infinite;
+}
+
+/* Earthy Dream Flow - Memory Scape */
+@keyframes dream-spin {
+    0% {
+        transform: rotate(0deg) scale(1.1);
+    }
+    50% {
+        transform: rotate(180deg) scale(1.3);
+    }
+    100% {
+        transform: rotate(360deg) scale(1.1);
+    }
+}
+.animate-dream-spin {
+    animation: dream-spin 8s linear infinite;
+}
+
+@keyframes shimmer-swipe {
+    0% {
+        transform: skewX(-20deg) translateX(-150%);
+    }
+    100% {
+        transform: skewX(-20deg) translateX(150%);
+    }
+}
+.animate-shimmer-swipe {
+    animation: shimmer-swipe 3s infinite ease-in-out;
+}
+
+/* Skeleton Shimmer - Gallery Loading */
+@keyframes shimmer {
+    0% {
+        background-position: 200% 0;
+    }
+    100% {
+        background-position: -200% 0;
+    }
+}
+.animate-shimmer {
+    animation: shimmer 1.5s infinite ease-in-out;
+}
+
+/* Archive Shimmer - Deep Thinking (Mentor) */
+@keyframes archive-shimmer {
+    0% {
+        transform: scale(0.8);
+        opacity: 0.3;
+    }
+    50% {
+        transform: scale(1.1);
+        opacity: 0.8;
+    }
+    100% {
+        transform: scale(0.8);
+        opacity: 0.3;
+    }
+}
+.animate-archive-shimmer {
+    animation: archive-shimmer 1.5s ease-in-out infinite;
+}
+
+@keyframes archive-particle {
+    0% {
+        transform: translateY(20px) translateX(var(--x-offset, 0px)) scale(0);
+        opacity: 0;
+    }
+    50% {
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(-20px) translateX(calc(var(--x-offset, 0px) * -0.5)) scale(0);
+        opacity: 0;
+    }
+}
+.animate-archive-particle {
+    animation: archive-particle 2s ease-in-out infinite;
+}

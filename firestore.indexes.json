@@ -1,0 +1,10 @@
+{
+    "indexes": [],
+    "fieldOverrides": [
+        {
+            "collectionGroup": "mentorMemory",
+            "fieldPath": "embedding",
+            "indexes": []
+        }
+    ]
+}

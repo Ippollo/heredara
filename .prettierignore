@@ -1,0 +1,13 @@
+# Dependencies
+node_modules/
+functions/node_modules/
+
+# Build outputs
+dist/
+functions/lib/
+
+# Other
+*.min.js
+*.min.css
+package-lock.json
+functions/package-lock.json

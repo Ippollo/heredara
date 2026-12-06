@@ -1,0 +1,96 @@
+/* Heredara service worker. Hand-written, no build step.
+ * Deploys must show up immediately, so HTML is always network-first and only
+ * hashed /assets/ files (immutable names) are served cache-first.
+ * Everything else (Firebase, Google APIs, fonts, /api/*, non-GET) is not intercepted.
+ */
+const CACHE_VERSION = 'v1';
+const CACHE_NAME = 'heredara-' + CACHE_VERSION;
+const SHELL_URL = '/index.html';
+
+/** Pure routing decision, also unit tested: 'network-first' | 'cache-first' | 'passthrough'. */
+function routeFor(requestUrl, mode, method, origin) {
+    if (method !== 'GET') return 'passthrough';
+    let url;
+    try {
+        url = new URL(requestUrl, origin);
+    } catch {
+        return 'passthrough';
+    }
+    if (origin && url.origin !== origin) return 'passthrough';
+    if (url.pathname.startsWith('/api/')) return 'passthrough';
+    // Firebase reserved URLs (/__/auth/handler and /__/auth/iframe for sign-in, since
+    // authDomain is this site): never intercept, and never store them as the app shell.
+    if (url.pathname.startsWith('/__/')) return 'passthrough';
+    if (mode === 'navigate') return 'network-first';
+    if (url.pathname.startsWith('/assets/')) return 'cache-first';
+    return 'passthrough';
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+    module.exports = { routeFor, CACHE_NAME, SHELL_URL };
+}
+
+if (
+    typeof self !== 'undefined' &&
+    typeof self.addEventListener === 'function' &&
+    self.registration
+) {
+    self.addEventListener('install', () => {
+        self.skipWaiting();
+    });
+
+    self.addEventListener('activate', (event) => {
+        event.waitUntil(
+            caches
+                .keys()
+                .then((keys) =>
+                    Promise.all(
+                        keys
+                            .filter((k) => k.startsWith('heredara-') && k !== CACHE_NAME)
+                            .map((k) => caches.delete(k))
+                    )
+                )
+                .then(() => self.clients.claim())
+        );
+    });
+
+    self.addEventListener('fetch', (event) => {
+        const { request } = event;
+        const route = routeFor(request.url, request.mode, request.method, self.location.origin);
+        if (route === 'passthrough') return; // browser handles it
+
+        if (route === 'network-first') {
+            event.respondWith(
+                // cache: 'no-cache' revalidates with the server every time, so a deploy is
+                // picked up at once whatever Cache-Control the page itself was served with.
+                fetch(new Request(request, { cache: 'no-cache' }))
+                    .then((response) => {
+                        if (response.ok && !response.redirected) {
+                            const copy = response.clone();
+                            caches.open(CACHE_NAME).then((cache) => cache.put(SHELL_URL, copy));
+                        }
+                        return response;
+                    })
+                    .catch(() =>
+                        caches.match(SHELL_URL).then((cached) => cached || Response.error())
+                    )
+            );
+            return;
+        }
+
+        // cache-first for hashed build assets
+        event.respondWith(
+            caches.match(request).then(
+                (cached) =>
+                    cached ||
+                    fetch(request).then((response) => {
+                        if (response.ok && response.type === 'basic') {
+                            const copy = response.clone();
+                            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                        }
+                        return response;
+                    })
+            )
+        );
+    });
+}

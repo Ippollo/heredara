@@ -1,0 +1,131 @@
+/**
+ * MentorMessageList - Message display component for MentorChat
+ */
+
+import React from 'react';
+import { User, Compass, Bookmark } from 'lucide-react';
+import { ChatMessage } from '../../hooks/useMentorChat';
+
+interface MentorMessageListProps {
+    messages: ChatMessage[];
+    pinnedIds: Set<string>;
+    onPinMessage: (id: string, text: string) => void;
+}
+
+// Sub-component: Thinking Indicator
+const ThinkingIndicator: React.FC = () => (
+    <div className="max-w-3xl mx-auto w-full animate-in fade-in duration-300 my-4">
+        <div className="pl-5">
+            <div className="flex items-center gap-1.5 h-8 opacity-60">
+                <div
+                    className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
+                    style={{ animationDelay: '0ms', animationDuration: '1s' }}
+                />
+                <div
+                    className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
+                    style={{ animationDelay: '150ms', animationDuration: '1s' }}
+                />
+                <div
+                    className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
+                    style={{ animationDelay: '300ms', animationDuration: '1s' }}
+                />
+            </div>
+        </div>
+    </div>
+);
+
+const MentorMessageList: React.FC<
+    MentorMessageListProps & { isTyping: boolean; messagesEndRef: React.RefObject<HTMLDivElement> }
+> = ({ messages, pinnedIds, onPinMessage, isTyping, messagesEndRef }) => {
+    return (
+        <div className="flex-1 overflow-y-auto p-6 sm:p-10 space-y-6 custom-scrollbar">
+            {messages.map((msg, index) => {
+                const isUser = msg.role === 'user';
+                const isLastMessage = index === messages.length - 1;
+                const nextIsUser =
+                    index < messages.length - 1 && messages[index + 1].role === 'user';
+                const isPinned = pinnedIds.has(msg.id);
+
+                return (
+                    <div
+                        key={msg.id}
+                        className="max-w-3xl mx-auto w-full animate-in fade-in slide-in-from-bottom-4 duration-700"
+                    >
+                        {/* Editorial Label */}
+                        <div
+                            className={`flex items-center gap-2 mb-2 ${isUser ? 'text-brand-600' : 'text-brand-600'}`}
+                        >
+                            {isUser ? (
+                                <>
+                                    <User className="w-3.5 h-3.5" />
+                                    <span className="text-[11px] font-bold uppercase tracking-widest">
+                                        You
+                                    </span>
+                                </>
+                            ) : (
+                                <div className="flex items-center justify-between w-full">
+                                    <div className="flex items-center gap-2">
+                                        <Compass className="w-3.5 h-3.5" />
+                                        <span className="text-[11px] font-bold uppercase tracking-widest">
+                                            Mentor
+                                        </span>
+                                    </div>
+                                    {/* Pin Button */}
+                                    {msg.id !== 'intro' && msg.id !== 'err' && (
+                                        <button
+                                            aria-label={
+                                                isPinned
+                                                    ? 'Insight pinned'
+                                                    : 'Pin this insight'
+                                            }
+                                            onClick={() => onPinMessage(msg.id, msg.text)}
+                                            disabled={isPinned}
+                                            className={`p-1.5 rounded-full transition-all ${
+                                                isPinned
+                                                    ? 'text-brand-600 bg-brand-50'
+                                                    : 'text-brand-200 hover:text-brand-600 hover:bg-brand-50'
+                                            }`}
+                                            title={isPinned ? 'Pinned!' : 'Pin this insight'}
+                                        >
+                                            <Bookmark
+                                                className={`w-3.5 h-3.5 ${isPinned ? 'fill-current' : ''}`}
+                                            />
+                                        </button>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+
+                        {/* Message Content */}
+                        <div
+                            className={`text-lg leading-relaxed pl-5 border-l-2 ${
+                                isUser
+                                    ? 'font-sans text-brand-700 border-brand-200'
+                                    : 'font-serif text-brand-900 text-xl border-brand-400'
+                            }`}
+                        >
+                            {msg.text}
+                        </div>
+
+                        {/* Divider between exchanges */}
+                        {!isUser && nextIsUser && !isLastMessage && (
+                            <div className="mt-6 mb-2 flex items-center justify-center gap-2 opacity-30">
+                                <div className="w-8 h-px bg-brand-300" />
+                                <div className="w-1.5 h-1.5 rounded-full bg-brand-300" />
+                                <div className="w-8 h-px bg-brand-300" />
+                            </div>
+                        )}
+                    </div>
+                );
+            })}
+
+            {/* Typing Indicator */}
+            {isTyping && <ThinkingIndicator />}
+
+            <div ref={messagesEndRef} className="h-12" />
+        </div>
+    );
+};
+
+export default MentorMessageList;
+export { ThinkingIndicator };
