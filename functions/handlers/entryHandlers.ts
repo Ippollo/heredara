@@ -205,7 +205,8 @@ function deepAnalysisTasks(recentTitlesText: string): string {
        - Summary: Write a compassionate 2-3 sentence summary addressed directly to the person who made this journal entry (the original author). Use second person ("You...") to speak TO THEM, reflecting their thoughts and values back to them. Do NOT address any future recipients, beneficiaries, or other people mentioned in the content - always speak directly to the journaler themselves.
        - Mood: Choose the one mood from this list that best fits the primary emotional tone: ${MOODS.join(', ')}. Use exactly one of these words, spelled as shown.
        - Tags: 3-5 relevant thematic tags.
-       - Insights: Extract 3-6 distinct insights (philosophy, memory, advice, observation, question). These should be valuable takeaways from the entry.`;
+       - Insights: Extract 3-6 distinct insights (philosophy, memory, advice, observation, question). These should be valuable takeaways from the entry.
+       - Language: Write the title, summary, tags and insights in the language the entry is written or spoken in. The mood is always one of the English words listed above.`;
 }
 
 /** Model id and generation config for the analysis of one entry. */
@@ -267,7 +268,7 @@ export async function handleAnalyzeEntry(data: AnalyzeEntryRequest, request: Cal
     ${getTitleSystemInstruction()}
 
     Task 1: Transcription
-       - ${isAudio ? "Transcribe the audio to clear, natural English. Preserve the speaker's unique voice, cadence, and emotion. Fix stuttering or non-speech fillers (um, ah) unless they add meaning, but do NOT rewrite or summarize the speech. It must be a faithful transcription. Use natural paragraph breaks to separate thoughts, topics, or distinct pauses." : 'Proofread the text for clarity while maintaining the original voice. Ensure natural paragraph breaks are used.'}
+       - ${isAudio ? "Transcribe the audio in the language spoken; do not translate it. Write it as clear, natural text. Preserve the speaker's unique voice, cadence, and emotion. Fix stuttering or non-speech fillers (um, ah) unless they add meaning, but do NOT rewrite or summarize the speech. It must be a faithful transcription. Use natural paragraph breaks to separate thoughts, topics, or distinct pauses." : 'Proofread the text for clarity while maintaining the original voice. Ensure natural paragraph breaks are used.'}
        - Return this as 'transcription'.
 
     Task 2: Deep Analysis
@@ -330,7 +331,7 @@ export async function handleAnalyzeEntry(data: AnalyzeEntryRequest, request: Cal
 }
 
 const TRANSCRIPTION_INSTRUCTION = `You are a careful transcriber of personal audio journal entries.
-Transcribe the audio to clear, natural English. Preserve the speaker's unique voice, cadence, and emotion. Fix stuttering or non-speech fillers (um, ah) unless they add meaning, but do NOT rewrite or summarize the speech. It must be a faithful transcription of the whole recording, from start to finish. Use natural paragraph breaks to separate thoughts, topics, or distinct pauses.
+Transcribe the audio in the language spoken; do not translate it. Write it as clear, natural text. Preserve the speaker's unique voice, cadence, and emotion. Fix stuttering or non-speech fillers (um, ah) unless they add meaning, but do NOT rewrite or summarize the speech. It must be a faithful transcription of the whole recording, from start to finish. Use natural paragraph breaks to separate thoughts, topics, or distinct pauses.
 Return only the transcription as plain text: no title, no heading, no labels, no JSON, no markdown.`;
 
 /** The model's plain-text transcript, without a stray code fence around it. */
