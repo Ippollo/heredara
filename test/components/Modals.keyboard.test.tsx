@@ -176,7 +176,9 @@ describe('AuthModal keyboard', () => {
         render(<AuthModal isOpen onClose={vi.fn()} />);
         const dialog = screen.getByRole('dialog');
         const controls = Array.from(
-            dialog.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled])')
+            dialog.querySelectorAll<HTMLElement>(
+                'a[href], button:not([disabled]), input:not([disabled])'
+            )
         );
         const last = controls[controls.length - 1];
         last.focus();

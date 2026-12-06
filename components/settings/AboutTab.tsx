@@ -19,6 +19,24 @@ const AboutTab: React.FC = () => {
                     encrypt your entries.
                 </p>
                 <p>Built with Gemini AI for intelligent reflection.</p>
+                <p className="space-x-4">
+                    <a
+                        href="/privacy.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline hover:text-brand-900"
+                    >
+                        Privacy Policy
+                    </a>
+                    <a
+                        href="/terms.html"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline hover:text-brand-900"
+                    >
+                        Terms of Service
+                    </a>
+                </p>
             </div>
         </div>
     );

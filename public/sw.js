@@ -21,6 +21,8 @@ function routeFor(requestUrl, mode, method, origin) {
     // Firebase reserved URLs (/__/auth/handler and /__/auth/iframe for sign-in, since
     // authDomain is this site): never intercept, and never store them as the app shell.
     if (url.pathname.startsWith('/__/')) return 'passthrough';
+    // Static pages such as /privacy.html are not the app: never store them as the shell.
+    if (/\.html$/i.test(url.pathname) && url.pathname !== SHELL_URL) return 'passthrough';
     if (mode === 'navigate') return 'network-first';
     if (url.pathname.startsWith('/assets/')) return 'cache-first';
     return 'passthrough';

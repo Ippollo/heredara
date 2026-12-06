@@ -1,0 +1,50 @@
+body {
+    margin: 0;
+    background: #faf8f5;
+    color: #2b2420;
+    font:
+        16px/1.65 system-ui,
+        -apple-system,
+        'Segoe UI',
+        Roboto,
+        sans-serif;
+}
+main {
+    max-width: 44rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem 4rem;
+}
+h1 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 2.2rem;
+    margin: 0.5rem 0 0.25rem;
+}
+h2 {
+    font-family: Georgia, 'Times New Roman', serif;
+    font-size: 1.35rem;
+    margin: 2.25rem 0 0.5rem;
+}
+h3 {
+    font-size: 1.05rem;
+    margin: 1.5rem 0 0.25rem;
+}
+ul {
+    padding-left: 1.25rem;
+}
+li {
+    margin: 0.35rem 0;
+}
+a {
+    color: #7a4a2a;
+}
+.meta,
+.back,
+.foot {
+    color: #6b625c;
+    font-size: 0.9rem;
+}
+.foot {
+    margin-top: 3rem;
+    border-top: 1px solid #e6e0d9;
+    padding-top: 1rem;
+}

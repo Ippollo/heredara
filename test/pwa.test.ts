@@ -34,6 +34,8 @@ describe('service worker routing', () => {
         expect(routeFor(O + '/__/auth/handler?x=1', 'navigate', 'GET', O)).toBe('passthrough');
         expect(routeFor(O + '/__/auth/iframe', 'navigate', 'GET', O)).toBe('passthrough');
         expect(routeFor(O + '/manifest.webmanifest', 'cors', 'GET', O)).toBe('passthrough');
+        expect(routeFor(O + '/privacy.html', 'navigate', 'GET', O)).toBe('passthrough');
+        expect(routeFor(O + '/terms.html', 'navigate', 'GET', O)).toBe('passthrough');
     });
     it('non-GET passes through', () => {
         expect(routeFor(O + '/assets/a.js', 'cors', 'POST', O)).toBe('passthrough');

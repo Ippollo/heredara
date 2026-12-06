@@ -376,6 +376,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                         : 'Already have an account? Sign in'}
                                 </button>
                             </div>
+
+                            <p className="text-center text-xs text-gray-500">
+                                By continuing, you agree to the{' '}
+                                <a
+                                    href="/terms.html"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline hover:text-brand-900"
+                                >
+                                    Terms of Service
+                                </a>{' '}
+                                and{' '}
+                                <a
+                                    href="/privacy.html"
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="underline hover:text-brand-900"
+                                >
+                                    Privacy Policy
+                                </a>
+                                .
+                            </p>
                         </>
                     )}
                 </div>
