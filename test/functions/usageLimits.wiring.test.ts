@@ -101,11 +101,9 @@ vi.mock('../../functions/handlers/entryHandlers', () => ({
     handleAnalyzeEntry: handlers.handleAnalyzeEntry,
     handleTranscribeEntry: handlers.handleTranscribeEntry,
     handleAnalyzeTranscript: handlers.handleAnalyzeTranscript,
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/handlers/imageHandlers', () => ({
     handleGenerateMemoryScape: handlers.handleGenerateMemoryScape,
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/handlers/analysisHandlers', () => ({
     handleBiographerAnalysis: handlers.handleBiographerAnalysis,
@@ -113,7 +111,6 @@ vi.mock('../../functions/handlers/analysisHandlers', () => ({
     handleRefreshCoreProfile: handlers.handleRefreshCoreProfile,
     handleAnalyzeWritingStyle: handlers.handleAnalyzeWritingStyle,
     buildAndSaveCoreProfile,
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/handlers/mentorHandlers', () => ({
     handleMentorChat: handlers.handleMentorChat,
@@ -123,7 +120,6 @@ vi.mock('../../functions/handlers/mentorMemory', () => ({
 }));
 vi.mock('../../functions/handlers/searchHandlers', () => ({
     handleSemanticSearch: handlers.handleSemanticSearch,
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/legacyPublicApi', () => ({ legacyPortalApi: vi.fn() }));
 vi.mock('../../functions/legacyPortalIndexSync', () => ({ onLegacyConfigChange: vi.fn() }));

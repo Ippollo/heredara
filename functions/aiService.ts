@@ -83,6 +83,18 @@ export function getGenAIClient(config: GenAIConfig = {}): GoogleGenAI {
 }
 
 /**
+ * The client built by getConfiguredGenAIClient(), for handlers that run after
+ * processAIRequest has configured it. Throws if none has been built yet, instead
+ * of building a differently configured one.
+ */
+export function getInitializedGenAIClient(): GoogleGenAI {
+    if (!genAI) {
+        throw new Error('AI not initialized');
+    }
+    return genAI;
+}
+
+/**
  * The one way every function should get its GenAI client.
  *
  * Under Vertex AI this authenticates as the function's service account and

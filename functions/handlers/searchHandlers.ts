@@ -4,18 +4,12 @@
  * Handles semantic search and token operations.
  */
 
-import { Type, GoogleGenAI } from '@google/genai';
+import { Type } from '@google/genai';
+import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
 import { supportsThinkingLevel } from '../src/modelCapabilities';
 import { boundEntries } from './inputLimits';
 import type { SemanticSearchRequest } from '../types';
-
-// Global AI client reference (set by index.ts)
-let genAI: GoogleGenAI | null = null;
-
-export function setGenAI(client: GoogleGenAI) {
-    genAI = client;
-}
 
 /**
  * Semantic search across journal entries.
@@ -59,9 +53,7 @@ export async function handleSemanticSearch(data: SemanticSearchRequest) {
         config.thinkingConfig = { thinkingLevel };
     }
 
-    if (!genAI) throw new Error('AI not initialized');
-
-    const response = await genAI.models.generateContent({
+    const response = await aiService.getInitializedGenAIClient().models.generateContent({
         model: modelId,
         contents: `You are searching through a personal journal. Find entries that match this query:
 

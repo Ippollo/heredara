@@ -8,6 +8,7 @@ const generateContent = vi.hoisted(() => vi.fn());
 const generateCoreProfile = vi.hoisted(() => vi.fn());
 const modelKeys = vi.hoisted(() => [] as string[]);
 const genAiGenerate = vi.hoisted(() => vi.fn());
+const getInitializedGenAIClient = vi.hoisted(() => vi.fn());
 
 vi.mock('../../functions/node_modules/firebase-admin/lib/esm/firestore/index.js', () => ({
     getFirestore: () => ({
@@ -19,7 +20,11 @@ vi.mock('../../functions/node_modules/firebase-functions/lib/esm/logger/index.mj
     error: vi.fn(),
     info: vi.fn(),
 }));
-vi.mock('../../functions/aiService', () => ({ generateContent, generateCoreProfile }));
+vi.mock('../../functions/aiService', () => ({
+    generateContent,
+    generateCoreProfile,
+    getInitializedGenAIClient,
+}));
 vi.mock('../../functions/accountDeletion', () => ({ userAccountExists: async () => true }));
 vi.mock('../../functions/src/config', () => ({
     getRemoteConfigValue: async (key: string) => {
@@ -58,7 +63,9 @@ beforeEach(() => {
     );
     generateCoreProfile.mockResolvedValue({ lifeThemes: [] });
     genAiGenerate.mockResolvedValue({ text: JSON.stringify({ matchingIds: ['e1'] }) });
-    search.setGenAI({ models: { generateContent: genAiGenerate } } as any);
+    getInitializedGenAIClient.mockReset().mockReturnValue({
+        models: { generateContent: genAiGenerate },
+    });
 });
 
 describe('boundEntries', () => {
@@ -122,6 +129,15 @@ describe('semanticSearch', () => {
             matchingIds: [],
         });
         expect(genAiGenerate).not.toHaveBeenCalled();
+    });
+
+    it('throws AI not initialized when there is no client', async () => {
+        getInitializedGenAIClient.mockImplementation(() => {
+            throw new Error('AI not initialized');
+        });
+        await expect(
+            search.handleSemanticSearch({ query: 'dad', entries: makeEntries(3) })
+        ).rejects.toThrow('AI not initialized');
     });
 });
 

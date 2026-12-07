@@ -13,7 +13,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import * as logger from 'firebase-functions/logger';
 import { CallableRequest, HttpsError } from 'firebase-functions/v2/https';
-import { GenerateContentConfig, GoogleGenAI, Part, Type } from '@google/genai';
+import { GenerateContentConfig, Part, Type } from '@google/genai';
 import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
 import { supportsThinkingLevel } from '../src/modelCapabilities';
@@ -25,12 +25,6 @@ import type {
 import { getTitleSystemInstruction } from '../src/prompts';
 import { MOODS } from '../src/moods';
 import { parseJsonResponse, normalizeAnalysis, readTranscription } from './analysisJson';
-
-// Note: This handler uses aiService abstractions, not direct genAI access.
-// setGenAI is kept for consistency with other handlers but is a no-op here.
-export function setGenAI(_client: GoogleGenAI) {
-    // No-op: This handler uses aiService which manages its own client
-}
 
 /** Entry ids are uuids made by the client. Anything else is refused before it reaches a path. */
 export const ENTRY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;

@@ -8,7 +8,6 @@
 import { onCall, CallableRequest, HttpsError } from 'firebase-functions/v2/https';
 import { onDocumentWritten } from 'firebase-functions/v2/firestore';
 import { defineSecret } from 'firebase-functions/params';
-import { GoogleGenAI } from '@google/genai';
 import * as logger from 'firebase-functions/logger';
 import { getApps, initializeApp } from 'firebase-admin/app';
 import { getFirestore } from 'firebase-admin/firestore';
@@ -19,16 +18,14 @@ import {
     handleAnalyzeEntry,
     handleAnalyzeTranscript,
     handleTranscribeEntry,
-    setGenAI as setEntryGenAI,
 } from './handlers/entryHandlers';
-import { handleGenerateMemoryScape, setGenAI as setImageGenAI } from './handlers/imageHandlers';
+import { handleGenerateMemoryScape } from './handlers/imageHandlers';
 import {
     handleBiographerAnalysis,
     handleExtractLifeThemes,
     handleRefreshCoreProfile,
     handleAnalyzeWritingStyle,
     buildAndSaveCoreProfile,
-    setGenAI as setAnalysisGenAI,
 } from './handlers/analysisHandlers';
 import {
     isUsableEntry,
@@ -38,7 +35,7 @@ import {
 } from './handlers/profileRefreshRules';
 import { handleMentorChat } from './handlers/mentorHandlers';
 import { syncEntryMemory } from './handlers/mentorMemory';
-import { handleSemanticSearch, setGenAI as setSearchGenAI } from './handlers/searchHandlers';
+import { handleSemanticSearch } from './handlers/searchHandlers';
 import {
     UNCOUNTED_ACTIONS,
     consumeUsage,
@@ -61,24 +58,6 @@ if (!getApps().length) {
 }
 
 const apiKeySecret = defineSecret('GEMINI_API_KEY');
-
-// Initialize the Gemini AI lazily
-let genAI: GoogleGenAI | null = null;
-
-/**
- * Initialize AI client and propagate to all handlers.
- */
-function initializeAI(key: string | undefined) {
-    genAI = aiService.getConfiguredGenAIClient(key);
-
-    // Propagate to handlers
-    if (genAI) {
-        setEntryGenAI(genAI);
-        setImageGenAI(genAI);
-        setAnalysisGenAI(genAI);
-        setSearchGenAI(genAI);
-    }
-}
 
 /**
  * Route a metered action to its handler. Every case here must have a group in
@@ -155,18 +134,16 @@ export const processAIRequest = onCall(
             throw new HttpsError('unauthenticated', 'You must be signed in to use this feature.');
         }
 
-        // Initialize client if not already done
-        if (!genAI) {
-            try {
-                // Under Vertex AI the key is unused; outside it, an empty key throws.
-                initializeAI(apiKeySecret.value());
-            } catch (e) {
-                logger.error('Failed to initialize GoogleGenAI:', e);
-                throw new HttpsError(
-                    'internal',
-                    'Server configuration error: AI client could not be initialized.'
-                );
-            }
+        // Build the shared client (cached in aiService, so this is cheap after the first call).
+        try {
+            // Under Vertex AI the key is unused; outside it, an empty key throws.
+            aiService.getConfiguredGenAIClient(apiKeySecret.value());
+        } catch (e) {
+            logger.error('Failed to initialize GoogleGenAI:', e);
+            throw new HttpsError(
+                'internal',
+                'Server configuration error: AI client could not be initialized.'
+            );
         }
 
         try {

@@ -6,18 +6,10 @@
 
 import * as logger from 'firebase-functions/logger';
 import { HttpsError } from 'firebase-functions/v2/https';
-import { GoogleGenAI } from '@google/genai';
 import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
 import { supportsThinkingLevel } from '../src/modelCapabilities';
 import type { GenerateMemoryScapeRequest } from '../types';
-
-// Global AI client reference (set by index.ts)
-let genAI: GoogleGenAI | null = null;
-
-export function setGenAI(client: GoogleGenAI) {
-    genAI = client;
-}
 
 // The styles the app offers. Anything else (an old or hand-made request) uses the default.
 const MEDIUMS = [
@@ -111,7 +103,7 @@ Choose whichever best serves the emotional metaphor. If including a figure, use 
         generationConfig.thinkingConfig = { thinkingLevel };
     }
 
-    if (!genAI) throw new Error('AI not initialized');
+    const genAI = aiService.getInitializedGenAIClient();
 
     const promptResponse = await genAI.models.generateContent({
         model: creativeModel,

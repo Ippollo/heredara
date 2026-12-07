@@ -57,11 +57,9 @@ vi.mock('../../functions/src/usageLimits', async (importOriginal) => ({
 vi.mock('../../functions/aiService', () => ({ getConfiguredGenAIClient: () => ({}) }));
 vi.mock('../../functions/handlers/entryHandlers', () => ({
     ...entry,
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/handlers/imageHandlers', () => ({
     handleGenerateMemoryScape: generateMemoryScape,
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/handlers/analysisHandlers', () => ({
     handleBiographerAnalysis: vi.fn(),
@@ -69,7 +67,6 @@ vi.mock('../../functions/handlers/analysisHandlers', () => ({
     handleRefreshCoreProfile: vi.fn(),
     handleAnalyzeWritingStyle: vi.fn(),
     buildAndSaveCoreProfile: vi.fn(),
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/handlers/mentorHandlers', () => ({
     handleMentorChat,
@@ -77,7 +74,6 @@ vi.mock('../../functions/handlers/mentorHandlers', () => ({
 vi.mock('../../functions/handlers/mentorMemory', () => ({ syncEntryMemory: vi.fn() }));
 vi.mock('../../functions/handlers/searchHandlers', () => ({
     handleSemanticSearch: vi.fn(),
-    setGenAI: vi.fn(),
 }));
 vi.mock('../../functions/legacyPublicApi', () => ({ legacyPortalApi: vi.fn() }));
 vi.mock('../../functions/legacyPortalIndexSync', () => ({ onLegacyConfigChange: vi.fn() }));

@@ -7,7 +7,7 @@
 import { getFirestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
 import { CallableRequest } from 'firebase-functions/v2/https';
-import { Type, GoogleGenAI } from '@google/genai';
+import { Type } from '@google/genai';
 import * as aiService from '../aiService';
 import { userAccountExists } from '../accountDeletion';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
@@ -20,12 +20,6 @@ import type {
 } from '../types';
 import { LIFE_PILLARS } from '../src/prompts';
 import { boundEntries } from './inputLimits';
-
-// Note: This handler uses aiService abstractions, not direct genAI access.
-// setGenAI is kept for consistency with other handlers but is a no-op here.
-export function setGenAI(_client: GoogleGenAI) {
-    // No-op: This handler uses aiService which manages its own client
-}
 
 /**
  * Biographer analysis - analyzes entries to identify life story gaps and generate prompts.

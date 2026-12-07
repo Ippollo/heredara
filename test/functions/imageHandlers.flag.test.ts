@@ -7,6 +7,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const flagValue = vi.hoisted(() => ({ current: undefined as unknown }));
 const generateContent = vi.hoisted(() => vi.fn());
 const generateImage = vi.hoisted(() => vi.fn());
+const getInitializedGenAIClient = vi.hoisted(() => vi.fn());
 
 vi.mock('../../functions/node_modules/firebase-functions/lib/esm/logger/index.mjs', () => ({
     warn: vi.fn(),
@@ -23,17 +24,16 @@ vi.mock('../../functions/src/config', () => ({
         ai_model_image_generation: 'imagen',
     },
 }));
-vi.mock('../../functions/aiService', () => ({ generateImage }));
+vi.mock('../../functions/aiService', () => ({ generateImage, getInitializedGenAIClient }));
 
-const { handleGenerateMemoryScape, setGenAI } =
-    await import('../../functions/handlers/imageHandlers');
+const { handleGenerateMemoryScape } = await import('../../functions/handlers/imageHandlers');
 
 const request: any = { entry: { title: 'T', summary: 'S', mood: 'Calm' } };
 
 beforeEach(() => {
     generateContent.mockReset().mockResolvedValue({ text: 'a quiet river at dusk' });
     generateImage.mockReset().mockResolvedValue({ data: 'BASE64' });
-    setGenAI({ models: { generateContent } } as any);
+    getInitializedGenAIClient.mockReset().mockReturnValue({ models: { generateContent } });
 });
 
 describe('handleGenerateMemoryScape flag', () => {
@@ -60,6 +60,17 @@ describe('handleGenerateMemoryScape flag', () => {
             message: 'Image generation is turned off.',
         });
         expect(generateContent).not.toHaveBeenCalled();
+        expect(generateImage).not.toHaveBeenCalled();
+    });
+});
+
+describe('handleGenerateMemoryScape without an AI client', () => {
+    it('throws AI not initialized', async () => {
+        flagValue.current = true;
+        getInitializedGenAIClient.mockImplementation(() => {
+            throw new Error('AI not initialized');
+        });
+        await expect(handleGenerateMemoryScape(request)).rejects.toThrow('AI not initialized');
         expect(generateImage).not.toHaveBeenCalled();
     });
 });
