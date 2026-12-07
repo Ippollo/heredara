@@ -14,16 +14,21 @@ vi.mock('../../services/dbService', () => db);
 vi.mock('../../services/firebaseConfig', () => ({
     fetchRemoteConfig: vi.fn().mockResolvedValue(undefined),
 }));
+const processor = vi.hoisted(() => ({ clearPendingResults: vi.fn() }));
 vi.mock('../../services/entryProcessor', () => ({
     processNewEntry: vi.fn(),
+    clearPendingResults: processor.clearPendingResults,
     toFailedEntry: vi.fn((e: JournalEntry) => ({
         ...e,
         isProcessing: false,
         processingStatus: 'failed',
     })),
 }));
+// One stable user object, like the real AuthContext (a fresh one per call would change
+// the callbacks that depend on `user` on every render).
+const auth = vi.hoisted(() => ({ value: { user: { uid: 'u1' } } }));
 vi.mock('../../contexts/AuthContext', () => ({
-    useAuth: () => ({ user: { uid: 'u1' } }),
+    useAuth: () => auth.value,
 }));
 
 import { JournalProvider, useJournal } from '../../contexts/JournalContext';
@@ -243,5 +248,60 @@ describe('JournalContext: saves', () => {
 
         expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn't save your settings/);
         await waitFor(() => expect(screen.getByTestId('probe')).toHaveTextContent('name:none'));
+    });
+});
+
+describe('JournalContext: value identity', () => {
+    it('keeps the same value when the provider re-renders with no changes', async () => {
+        const seen: ReturnType<typeof useJournal>[] = [];
+        const Probe = (): null => {
+            seen.push(useJournal());
+            return null;
+        };
+        const Parent = ({ tick }: { tick: number }) => (
+            <StatusProvider>
+                <JournalProvider>
+                    <span>{tick}</span>
+                    <Probe />
+                </JournalProvider>
+            </StatusProvider>
+        );
+        const { rerender } = render(<Parent tick={0} />);
+        // Let the mount effects (profile loads) settle.
+        await waitFor(() => expect(db.getUserProfile).toHaveBeenCalled());
+        await act(async () => {});
+        const before = seen[seen.length - 1];
+
+        rerender(<Parent tick={1} />);
+        rerender(<Parent tick={2} />);
+
+        expect(seen[seen.length - 1]).toBe(before);
+    });
+
+    it('changes the value when something it holds changes', async () => {
+        const { result } = renderHook(() => useJournal(), { wrapper });
+        await act(async () => {});
+        const before = result.current;
+        await act(async () => {
+            result.current.setSelectedInputId('mic-2');
+        });
+        expect(result.current).not.toBe(before);
+        expect(result.current.selectedInputId).toBe('mic-2');
+    });
+});
+
+describe('JournalContext: sign-out', () => {
+    it('clearEntries empties the list and drops held analysis results', async () => {
+        db.getAllEntries.mockResolvedValue([entry('a')]);
+        const { result } = renderHook(() => useJournal(), { wrapper });
+        await act(async () => {
+            await result.current.loadEntries();
+        });
+        expect(result.current.entries).toHaveLength(1);
+
+        act(() => result.current.clearEntries());
+
+        expect(result.current.entries).toEqual([]);
+        expect(processor.clearPendingResults).toHaveBeenCalledTimes(1);
     });
 });

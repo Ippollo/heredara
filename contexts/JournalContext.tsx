@@ -1,4 +1,12 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
+import React, {
+    createContext,
+    useContext,
+    useState,
+    useEffect,
+    useCallback,
+    useMemo,
+    useRef,
+} from 'react';
 import { useAuth } from './AuthContext';
 import { JournalEntry, UserVoiceSettings, BiographerResponse, LifeThemes } from '../types';
 import { profileToLifeThemes } from '../services/utils/lifeThemes';
@@ -17,6 +25,7 @@ import { useTimeBasedCache } from '../hooks/useTimeBasedCache';
 import {
     processNewEntry as processNewEntryService,
     toFailedEntry,
+    clearPendingResults,
 } from '../services/entryProcessor';
 
 interface JournalContextType {
@@ -212,68 +221,82 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     // --- Actions ---
 
-    const processNewEntry = async (
-        input: Blob | string,
-        duration: number,
-        promptText?: string,
-        onCreated?: (id: string) => void
-    ) => {
-        setIsProcessing(true);
-        return processNewEntryService(
-            input,
-            duration,
-            {
-                setEntries,
-                onProcessingComplete: () => setIsProcessing(false),
-            },
-            {
-                promptText,
-                onCreated,
-            }
-        );
-    };
+    const processNewEntry = useCallback(
+        async (
+            input: Blob | string,
+            duration: number,
+            promptText?: string,
+            onCreated?: (id: string) => void
+        ) => {
+            setIsProcessing(true);
+            return processNewEntryService(
+                input,
+                duration,
+                {
+                    setEntries,
+                    onProcessingComplete: () => setIsProcessing(false),
+                },
+                {
+                    promptText,
+                    onCreated,
+                }
+            );
+        },
+        []
+    );
 
     // The Gallery keeps one image URL per entry for the session. When an entry changes or
     // goes, its URL is dropped (never kept: EntryCard revokes the old URL when it replaces
     // or removes an image). The Gallery loads just the missing entries on its next visit.
-    const dropGalleryImage = (id: string) =>
-        setGalleryImageCache((prev) => {
-            if (!prev?.has(id)) return prev;
-            const next = new Map(prev);
-            next.delete(id);
-            return next;
-        });
+    const dropGalleryImage = useCallback(
+        (id: string) =>
+            setGalleryImageCache((prev) => {
+                if (!prev?.has(id)) return prev;
+                const next = new Map(prev);
+                next.delete(id);
+                return next;
+            }),
+        []
+    );
 
-    const deleteEntryState = (id: string) => {
-        setEntries((prev) => prev.filter((e) => e.id !== id));
-        dropGalleryImage(id);
-    };
+    const deleteEntryState = useCallback(
+        (id: string) => {
+            setEntries((prev) => prev.filter((e) => e.id !== id));
+            dropGalleryImage(id);
+        },
+        [dropGalleryImage]
+    );
 
     // The list updates at once; if the save fails the previous entry is put back and the
     // error is thrown, so the caller can tell the user. With `alreadySaved` the caller
     // wrote the entry itself (a retry saves with backoff): only the list is updated.
-    const updateEntryState = async (
-        updatedEntry: JournalEntry,
-        options?: { alreadySaved?: boolean }
-    ) => {
-        const previous = entries.find((e) => e.id === updatedEntry.id);
-        setEntries((prev) => prev.map((e) => (e.id === updatedEntry.id ? updatedEntry : e)));
-        // Any update may have added, replaced or removed the image (the in-memory flags
-        // are not reliable), so the Gallery reloads this one entry's image next time.
-        dropGalleryImage(updatedEntry.id);
-        if (options?.alreadySaved) return;
+    const entriesRef = useRef(entries);
+    useEffect(() => {
+        entriesRef.current = entries;
+    }, [entries]);
 
-        try {
-            await saveEntry(updatedEntry);
-        } catch (e) {
-            if (previous) {
-                setEntries((prev) => prev.map((x) => (x.id === previous.id ? previous : x)));
+    const updateEntryState = useCallback(
+        async (updatedEntry: JournalEntry, options?: { alreadySaved?: boolean }) => {
+            const previous = entriesRef.current.find((e) => e.id === updatedEntry.id);
+            setEntries((prev) => prev.map((e) => (e.id === updatedEntry.id ? updatedEntry : e)));
+            // Any update may have added, replaced or removed the image (the in-memory flags
+            // are not reliable), so the Gallery reloads this one entry's image next time.
+            dropGalleryImage(updatedEntry.id);
+            if (options?.alreadySaved) return;
+
+            try {
+                await saveEntry(updatedEntry);
+            } catch (e) {
+                if (previous) {
+                    setEntries((prev) => prev.map((x) => (x.id === previous.id ? previous : x)));
+                }
+                throw e;
             }
-            throw e;
-        }
-    };
+        },
+        [dropGalleryImage]
+    );
 
-    const addEntryState = async (entry: JournalEntry) => {
+    const addEntryState = useCallback(async (entry: JournalEntry) => {
         setEntries((prev) => [entry, ...prev]);
         try {
             await saveEntry(entry);
@@ -281,30 +304,38 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
             setEntries((prev) => prev.filter((x) => x.id !== entry.id));
             throw e;
         }
-    };
+    }, []);
 
     // Saved locally first. If the account save fails the previous settings come back and
     // the user is told; this does not throw, because some callers cannot handle it.
-    const updateVoiceSettings = async (newSettings: UserVoiceSettings) => {
-        const previous = voiceSettings;
-        const key = user ? `vocal_journal_voice_settings_${user.uid}` : null;
-        setVoiceSettings(newSettings);
-        if (key) localStorage.setItem(key, JSON.stringify(newSettings));
-        try {
-            await saveUserProfile({ voiceSettings: newSettings });
-        } catch {
-            setVoiceSettings(previous);
-            if (key) localStorage.setItem(key, JSON.stringify(previous));
-            pushMessage(
-                'error',
-                "Couldn't save your settings. Check your connection and try again."
-            );
-        }
-    };
+    const voiceSettingsRef = useRef(voiceSettings);
+    useEffect(() => {
+        voiceSettingsRef.current = voiceSettings;
+    }, [voiceSettings]);
+
+    const updateVoiceSettings = useCallback(
+        async (newSettings: UserVoiceSettings) => {
+            const previous = voiceSettingsRef.current;
+            const key = user ? `vocal_journal_voice_settings_${user.uid}` : null;
+            setVoiceSettings(newSettings);
+            if (key) localStorage.setItem(key, JSON.stringify(newSettings));
+            try {
+                await saveUserProfile({ voiceSettings: newSettings });
+            } catch {
+                setVoiceSettings(previous);
+                if (key) localStorage.setItem(key, JSON.stringify(previous));
+                pushMessage(
+                    'error',
+                    "Couldn't save your settings. Check your connection and try again."
+                );
+            }
+        },
+        [user, pushMessage]
+    );
 
     // The tour stays closed locally even if the account save fails, so it does not
     // reappear; the user is told the account was not updated.
-    const completeOnboarding = async () => {
+    const completeOnboarding = useCallback(async () => {
         if (user) localStorage.setItem(`vocal_journal_onboarding_completed_${user.uid}`, 'true');
         setShowOnboarding(false);
         try {
@@ -315,11 +346,14 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 "Couldn't save your progress to your account. It may show the tour again on another device."
             );
         }
-    };
+    }, [user, pushMessage]);
 
-    const clearEntries = () => setEntries([]);
+    const clearEntries = useCallback(() => {
+        setEntries([]);
+        clearPendingResults();
+    }, []);
 
-    const clearUserSettings = () => {
+    const clearUserSettings = useCallback(() => {
         setVoiceSettings(DEFAULT_VOICE_SETTINGS);
         setSelectedInputId('default');
         if (user) {
@@ -329,7 +363,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
             localStorage.removeItem(`vocal_journal_selected_input_${user.uid}`);
             localStorage.removeItem(`vocal_journal_selected_output_${user.uid}`);
         }
-    };
+    }, [user]);
 
     const totalRecordingSeconds = useMemo(() => {
         return entries.reduce((acc, curr) => acc + (curr.duration || 0), 0);
@@ -337,38 +371,64 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const processingEntry = useMemo(() => entries.find((e) => e.isProcessing), [entries]);
 
-    return (
-        <JournalContext.Provider
-            value={{
-                entries,
-                isProcessing,
-                processingEntry,
-                totalRecordingSeconds,
-                loadEntries,
-                entriesLoadFailed,
-                processNewEntry,
-                deleteEntryState,
-                updateEntryState,
-                addEntryState,
-                clearEntries,
-                selectedInputId,
-                setSelectedInputId,
-                voiceSettings,
-                updateVoiceSettings,
-                clearUserSettings,
-                biographerCache,
-                setBiographerCache,
-                galleryImageCache,
-                setGalleryImageCache,
-                lifeThemesCache,
-                setLifeThemesCache,
-                reloadCoreProfile,
-                showOnboarding,
-                setShowOnboarding,
-                completeOnboarding,
-            }}
-        >
-            {children}
-        </JournalContext.Provider>
+    const value = useMemo<JournalContextType>(
+        () => ({
+            entries,
+            isProcessing,
+            processingEntry,
+            totalRecordingSeconds,
+            loadEntries,
+            entriesLoadFailed,
+            processNewEntry,
+            deleteEntryState,
+            updateEntryState,
+            addEntryState,
+            clearEntries,
+            selectedInputId,
+            setSelectedInputId,
+            voiceSettings,
+            updateVoiceSettings,
+            clearUserSettings,
+            biographerCache,
+            setBiographerCache,
+            galleryImageCache,
+            setGalleryImageCache,
+            lifeThemesCache,
+            setLifeThemesCache,
+            reloadCoreProfile,
+            showOnboarding,
+            setShowOnboarding,
+            completeOnboarding,
+        }),
+        [
+            entries,
+            isProcessing,
+            processingEntry,
+            totalRecordingSeconds,
+            loadEntries,
+            entriesLoadFailed,
+            processNewEntry,
+            deleteEntryState,
+            updateEntryState,
+            addEntryState,
+            clearEntries,
+            selectedInputId,
+            setSelectedInputId,
+            voiceSettings,
+            updateVoiceSettings,
+            clearUserSettings,
+            biographerCache,
+            setBiographerCache,
+            galleryImageCache,
+            setGalleryImageCache,
+            lifeThemesCache,
+            setLifeThemesCache,
+            reloadCoreProfile,
+            showOnboarding,
+            setShowOnboarding,
+            completeOnboarding,
+        ]
     );
+
+    return <JournalContext.Provider value={value}>{children}</JournalContext.Provider>;
 };
