@@ -119,6 +119,7 @@ const {
     dayResetsAt,
     monthResetsAt,
     groupForAction,
+    USAGE_GROUPS,
 } = usage;
 
 // ---- Fixtures -----------------------------------------------------------------------
@@ -425,6 +426,26 @@ describe('getUsageSummary', () => {
         });
         expect(txCalls).not.toHaveBeenCalled();
         expect(docs.get(DAY)?.mentor).toBe(12);
+    });
+
+    it('ignores the cost map on the day document', async () => {
+        docs.set(DAY, {
+            mentor: 4,
+            cost: { mentorChat: { 'gemini-3_8-flash': { calls: 4, inputTokens: 900 } } },
+        });
+        const summary = await getUsageSummary(UID, NOW);
+        expect(summary.groups.mentor).toEqual({ used: 4, cap: 75 });
+        expect(Object.keys(summary.groups).sort()).toEqual([...USAGE_GROUPS].sort());
+        expect(JSON.stringify(summary)).not.toContain('cost');
+    });
+
+    it('counts and refunds alongside a cost map without touching it', async () => {
+        const cost = { mentorChat: { m: { calls: 1 } } };
+        docs.set(DAY, { mentor: 1, cost });
+        const ticket = await consumeUsage(UID, 'mentor', NOW);
+        expect(docs.get(DAY)).toMatchObject({ mentor: 2, cost });
+        await refundUsage(ticket);
+        expect(docs.get(DAY)).toMatchObject({ mentor: 1, cost });
     });
 
     it('returns zeros for a user with no usage yet', async () => {

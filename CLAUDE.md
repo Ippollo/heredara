@@ -224,6 +224,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
 /users/{userId}/aiUsage/{YYYY-MM-DD}  (server only, functions/src/usageLimits.ts: AI usage counters per UTC day; clients can read, not write)
   ├── transcribe, analyze, mentor, search, insight, image, portalChat, profileRebuild (numbers), updatedAt, expireAt (90 days after the day, for an optional TTL policy)
   └── m-{YYYY-MM} doc: the monthly counts (image)
+  └── cost map (server only, functions/src/usageCost.ts): cost.{feature}.{modelKey}.{metric} counters (calls, inputTokens, outputTokens, thinkingTokens, inputAudioTokens, images, ...) of what each model call used. Numbers only, no content. Read by functions/scripts/ai-cost-report.ts; the limit code ignores it
 
 /users/{userId}/mentorMemory/{entryId}  (server only, functions/handlers/mentorMemory.ts: Mentor recall of older entries)
   ├── embedding (256 numbers, not indexed), textHash, model, dims, updatedAt (no entry text)

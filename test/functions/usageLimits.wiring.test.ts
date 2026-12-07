@@ -30,6 +30,7 @@ const limiter = vi.hoisted(() => ({
 const buildAndSaveCoreProfile = vi.hoisted(() => vi.fn());
 const firestoreData = vi.hoisted(() => ({ profile: undefined as any, entries: [] as any[] }));
 const order = vi.hoisted(() => [] as string[]);
+const usageContexts = vi.hoisted(() => [] as Array<{ uid: string; feature: string }>);
 
 const { HttpsError } = vi.hoisted(() => {
     class HttpsError extends Error {
@@ -96,6 +97,17 @@ vi.mock('../../functions/src/usageLimits', async (importOriginal) => ({
     ...(await importOriginal<Record<string, unknown>>()),
     ...limiter,
 }));
+// Records the cost context each model-calling piece of work runs under (the real one is
+// covered in usageCost.test.ts).
+vi.mock('../../functions/src/usageCost', () => ({
+    runWithUsageContext: async (
+        ctx: { uid: string; feature: string },
+        fn: () => Promise<unknown>
+    ) => {
+        usageContexts.push(ctx);
+        return fn();
+    },
+}));
 vi.mock('../../functions/aiService', () => ({ getConfiguredGenAIClient: () => ({}) }));
 vi.mock('../../functions/handlers/entryHandlers', () => ({
     handleAnalyzeEntry: handlers.handleAnalyzeEntry,
@@ -126,6 +138,7 @@ vi.mock('../../functions/legacyPortalIndexSync', () => ({ onLegacyConfigChange: 
 vi.mock('../../functions/accountDeletion', () => ({
     deleteAccount: vi.fn(),
     cleanupUserData: vi.fn(),
+    userAccountExists: vi.fn(async () => false),
 }));
 
 const { processAIRequest, onEntryChange } = await import('../../functions/index');
@@ -173,6 +186,7 @@ const ticket = (group: string) => ({ uid: 'token-uid', group, day: '2026-12-15' 
 beforeEach(() => {
     vi.clearAllMocks();
     order.length = 0;
+    usageContexts.length = 0;
     for (const [name, fn] of Object.entries(handlers)) {
         fn.mockImplementation(async () => {
             order.push(`handler ${name}`);
@@ -293,6 +307,29 @@ describe('processAIRequest counts every action before its handler', () => {
     );
 });
 
+// ---- Cost record context -----------------------------------------------------------------
+describe('processAIRequest runs each handler in a cost context', () => {
+    it.each(Object.entries(ACTION_HANDLER))(
+        '%s uses the action name as the feature and the token uid',
+        async (action, handler) => {
+            await call(req(action, { uid: 'someone-else' }));
+            expect(usageContexts).toEqual([{ uid: 'token-uid', feature: action }]);
+            expect(order).toEqual([`count ${ACTION_GROUPS[action]}`, `handler ${handler}`]);
+        }
+    );
+
+    it('uses the trimmed action name', async () => {
+        await call(req('  mentorChat '));
+        expect(usageContexts).toEqual([{ uid: 'token-uid', feature: 'mentorChat' }]);
+    });
+
+    it('has no context when the call is refused at the cap', async () => {
+        limiter.consumeUsage.mockRejectedValue(new HttpsError('resource-exhausted', 'cap'));
+        await expect(call(req('mentorChat'))).rejects.toBeDefined();
+        expect(usageContexts).toEqual([]);
+    });
+});
+
 // ---- getUsage ---------------------------------------------------------------------------
 describe('getUsage', () => {
     it('returns the summary for the token uid without counting or calling a model', async () => {
@@ -352,6 +389,25 @@ describe('onEntryChange profile rebuild cap', () => {
         await trigger(finishEvent());
         expect(limiter.tryConsumeProfileRebuild).not.toHaveBeenCalled();
         expect(buildAndSaveCoreProfile).not.toHaveBeenCalled();
+    });
+
+    it('runs the rebuild and the entry memory under their own cost features', async () => {
+        await trigger(finishEvent());
+        expect(usageContexts).toEqual([
+            { uid: 'u1', feature: 'mentorMemory', shouldWrite: expect.any(Function) },
+            { uid: 'u1', feature: 'profileRebuild', shouldWrite: expect.any(Function) },
+        ]);
+    });
+
+    it('skips their cost record once the account is gone', async () => {
+        const { userAccountExists } = await import('../../functions/accountDeletion');
+        await trigger(finishEvent());
+        for (const ctx of usageContexts as unknown as Array<{
+            shouldWrite: () => Promise<boolean>;
+        }>) {
+            await expect(ctx.shouldWrite()).resolves.toBe(false);
+        }
+        expect(userAccountExists).toHaveBeenCalledWith('u1');
     });
 
     it('never goes through the processAIRequest counter', async () => {

@@ -44,6 +44,8 @@ import {
     refundUsage,
     tryConsumeProfileRebuild,
 } from './src/usageLimits';
+import { runWithUsageContext } from './src/usageCost';
+import { userAccountExists } from './accountDeletion';
 
 // Re-export public API functions (separate file for better organization)
 export { legacyPortalApi } from './legacyPublicApi';
@@ -167,9 +169,12 @@ export const processAIRequest = onCall(
             if (!group) {
                 throw new Error(`Unknown action: ${action}`);
             }
-            const ticket = await consumeUsage(request.auth.uid, group);
+            const uid = request.auth.uid;
+            const ticket = await consumeUsage(uid, group);
             try {
-                return await runAction(cleanAction, data, request);
+                return await runWithUsageContext({ uid, feature: cleanAction }, () =>
+                    runAction(cleanAction, data, request)
+                );
             } catch (handlerError) {
                 // Our failure, not the user's: give the slot back (best effort).
                 await refundUsage(ticket);
@@ -222,7 +227,10 @@ export const onEntryChange = onDocumentWritten(
         // logged and never stops the profile refresh below.
         try {
             aiService.getConfiguredGenAIClient(apiKeySecret.value());
-            const memoryResult = await syncEntryMemory(uid, event.params.entryId, after);
+            const memoryResult = await runWithUsageContext(
+                { uid, feature: 'mentorMemory', shouldWrite: () => userAccountExists(uid) },
+                () => syncEntryMemory(uid, event.params.entryId, after)
+            );
             logger.info('[MentorMemory] Entry memory synced', { uid, result: memoryResult });
         } catch (error: any) {
             logger.warn('[MentorMemory] Could not update the entry memory', {
@@ -279,7 +287,10 @@ export const onEntryChange = onDocumentWritten(
             // Initialize AI service (Vertex AI when enabled: keeps entries on the ZDR path)
             aiService.getConfiguredGenAIClient(apiKeySecret.value());
 
-            const profile = await buildAndSaveCoreProfile(uid, entries);
+            const profile = await runWithUsageContext(
+                { uid, feature: 'profileRebuild', shouldWrite: () => userAccountExists(uid) },
+                () => buildAndSaveCoreProfile(uid, entries)
+            );
 
             logger.info('[Archivist] Background profile update complete', {
                 uid,

@@ -19,6 +19,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { getRemoteConfigValue, DEFAULT_CONFIG } from './src/config';
 import { getConfiguredGenAIClient } from './aiService';
+import { runWithUsageContext } from './src/usageCost';
 import { consumePortalChatUsage, refundUsage } from './src/usageLimits';
 
 // Initialize Firebase Admin if not already done
@@ -768,13 +769,18 @@ export const legacyPortalApi = onRequest(
                         );
 
                         // Generate response
-                        const response = await genAI.models.generateContent({
-                            model: modelId,
-                            contents,
-                            config: {
-                                systemInstruction: { parts: [{ text: systemInstruction }] },
-                            },
-                        });
+                        // Cost is recorded against the portal owner, who is also who the cap charges.
+                        const response = await runWithUsageContext(
+                            { uid: portal.userId, feature: 'portalChat' },
+                            () =>
+                                genAI.models.generateContent({
+                                    model: modelId,
+                                    contents,
+                                    config: {
+                                        systemInstruction: { parts: [{ text: systemInstruction }] },
+                                    },
+                                })
+                        );
 
                         // A blocked or empty reply has no text; send '' rather than undefined.
                         const responseText = response.text ?? '';

@@ -58,7 +58,7 @@ export const USAGE_LIMITS_CONFIG_KEY = 'ai_usage_limits';
 export const USAGE_COLLECTION = 'aiUsage';
 /** Old counter documents can be removed by a Firestore TTL policy on this field. */
 export const USAGE_EXPIRE_FIELD = 'expireAt';
-const EXPIRE_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
+export const EXPIRE_AFTER_MS = 90 * 24 * 60 * 60 * 1000;
 
 /**
  * The group each processAIRequest action counts against. Every case in the

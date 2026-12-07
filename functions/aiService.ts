@@ -13,6 +13,7 @@
 import type { GenerateContentConfig, GenerateContentParameters } from '@google/genai';
 import { GoogleGenAI, Part } from '@google/genai';
 import { logger } from 'firebase-functions';
+import { instrumentClient } from './src/usageCost';
 
 // Lazy-initialized client
 let genAI: GoogleGenAI | null = null;
@@ -79,7 +80,8 @@ export function getGenAIClient(config: GenAIConfig = {}): GoogleGenAI {
             }
         }
     }
-    return genAI;
+    // Record each response's token usage (src/usageCost.ts); a no-op after the first call.
+    return instrumentClient(genAI);
 }
 
 /**
