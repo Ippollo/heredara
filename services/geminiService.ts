@@ -18,16 +18,21 @@ import { processAIRequest, auth } from './firebaseConfig';
 import { HttpsCallableResult } from 'firebase/functions';
 import { isUsageLimitError } from './usageLimitMessage';
 
+// Wait as long as the function may run (540 s). Giving up sooner leaves the server call
+// running and counted against the daily cap, and Try again would pay for a second one.
+const ANALYSIS_TIMEOUT_MS = 540000;
+
 // Helper to call Cloud Function and handle errors.
 export const callCloudFunction = async <T>(
     action: string,
     data: Record<string, unknown>,
     timeoutMs: number = 15000
 ): Promise<T> => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     try {
         // Create a timeout promise
         const timeout = new Promise<never>((_, reject) => {
-            setTimeout(
+            timer = setTimeout(
                 () => reject(new Error('Request timed out - Cloud Function may not be deployed')),
                 timeoutMs
             );
@@ -48,6 +53,8 @@ export const callCloudFunction = async <T>(
         const message = error instanceof Error ? error.message : 'Unknown error';
         console.error(`Cloud Function Error (${action}):`, message);
         throw error;
+    } finally {
+        clearTimeout(timer);
     }
 };
 
@@ -74,7 +81,7 @@ export const analyzeEntry = async (text: string, promptContext?: string): Promis
         return await callCloudFunction<AiResponse>(
             'analyzeEntry',
             { input: text, isAudio: false, promptContext: promptContext || '' },
-            300000
+            ANALYSIS_TIMEOUT_MS
         );
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error';
@@ -108,7 +115,7 @@ export const analyzeTranscript = async (
         return await callCloudFunction<TranscriptAnalysis>(
             'analyzeTranscript',
             { transcription, promptContext: promptContext || '' },
-            300000
+            ANALYSIS_TIMEOUT_MS
         );
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error';
