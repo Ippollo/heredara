@@ -103,9 +103,7 @@ const EntryImagePanel: React.FC<EntryImagePanelProps> = ({
                         </div>
                         <button
                             aria-label={
-                                confirmImageDelete
-                                    ? 'Confirm remove picture'
-                                    : 'Remove picture'
+                                confirmImageDelete ? 'Confirm remove picture' : 'Remove picture'
                             }
                             type="button"
                             onClick={onDeleteImage}

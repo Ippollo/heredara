@@ -358,7 +358,12 @@ describe('recordingSessionStore heartbeat', () => {
     });
 
     it('never offers a session that is live in this page', async () => {
-        await beginSession({ id: 'recording', uid: 'user-a', mimeType: 'audio/webm', startedAt: 1 });
+        await beginSession({
+            id: 'recording',
+            uid: 'user-a',
+            mimeType: 'audio/webm',
+            startedAt: 1,
+        });
         await appendSessionChunk('recording', 0, chunk('x'), 1000);
         await touchSession('recording');
 

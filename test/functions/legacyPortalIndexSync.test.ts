@@ -93,7 +93,10 @@ beforeEach(() => {
 
 describe('syncLegacyPortalIndex', () => {
     it('indexes a portal when the owner enables it', async () => {
-        await sync(userDoc(recipient('r1', undefined, false)), userDoc(recipient('r1', KEY_A, true)));
+        await sync(
+            userDoc(recipient('r1', undefined, false)),
+            userDoc(recipient('r1', KEY_A, true))
+        );
         expect(indexed()).toEqual({ [KEY_A]: `${OWNER}/r1` });
     });
 
@@ -227,7 +230,11 @@ describe('onLegacyConfigChange trigger', () => {
     });
 
     it('syncs for the user in the document path, not for anything in the document', async () => {
-        const doc = { ownerUid: OTHER_OWNER, uid: OTHER_OWNER, ...userDoc(recipient('r1', KEY_A, true)) };
+        const doc = {
+            ownerUid: OTHER_OWNER,
+            uid: OTHER_OWNER,
+            ...userDoc(recipient('r1', KEY_A, true)),
+        };
         users.set(OWNER, doc);
         await trigger(event(undefined, doc));
         expect(indexed()).toEqual({ [KEY_A]: `${OWNER}/r1` });

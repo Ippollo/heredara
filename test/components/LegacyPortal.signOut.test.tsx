@@ -71,9 +71,9 @@ describe('LegacyPortal sign-out', () => {
         expect(logoutUser).toHaveBeenCalledTimes(1);
         expect(screen.queryByText(/For my dear Sam/)).not.toBeInTheDocument();
         expect(screen.queryByRole('button', { name: /sign out/i })).not.toBeInTheDocument();
-        expect((screen.getByPlaceholderText('Enter your Legacy Key') as HTMLInputElement).value).toBe(
-            ''
-        );
+        expect(
+            (screen.getByPlaceholderText('Enter your Legacy Key') as HTMLInputElement).value
+        ).toBe('');
         // No further access check for the signed-out user.
         expect(checkLegacyAccess).toHaveBeenCalledTimes(1);
     });

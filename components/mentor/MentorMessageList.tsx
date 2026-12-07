@@ -74,9 +74,7 @@ const MentorMessageList: React.FC<
                                     {msg.id !== 'intro' && msg.id !== 'err' && (
                                         <button
                                             aria-label={
-                                                isPinned
-                                                    ? 'Insight pinned'
-                                                    : 'Pin this insight'
+                                                isPinned ? 'Insight pinned' : 'Pin this insight'
                                             }
                                             onClick={() => onPinMessage(msg.id, msg.text)}
                                             disabled={isPinned}

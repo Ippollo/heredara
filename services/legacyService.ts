@@ -122,9 +122,7 @@ export async function sendLegacyChatMessage(
 ): Promise<string> {
     const response = await fetch(getApiUrl(), {
         method: 'POST',
-        headers: legacyKey
-            ? { 'Content-Type': 'application/json' }
-            : await linkedAccountHeaders(),
+        headers: legacyKey ? { 'Content-Type': 'application/json' } : await linkedAccountHeaders(),
         body: JSON.stringify({
             action: 'chat',
             accessKey,

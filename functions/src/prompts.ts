@@ -1,6 +1,6 @@
 /**
  * System Instructions and Prompts
- * 
+ *
  * Contains reusable system instructions and prompt templates
  * for various AI operations.
  */
@@ -37,5 +37,5 @@ export const LIFE_PILLARS = [
     { id: 'identity', label: 'Identity', description: 'Values, Beliefs, Personality' },
     { id: 'relationships', label: 'Relationships', description: 'Love, Friendship, Community' },
     { id: 'vocation', label: 'Vocation', description: 'Career, Skills, Passions' },
-    { id: 'wisdom', label: 'Wisdom', description: 'Lessons, Philosophy, Advice' }
+    { id: 'wisdom', label: 'Wisdom', description: 'Lessons, Philosophy, Advice' },
 ];

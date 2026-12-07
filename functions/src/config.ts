@@ -1,12 +1,12 @@
 /**
  * Remote Config and Configuration Utilities
- * 
+ *
  * Provides caching and fallback for Firebase Remote Config values
  * used to dynamically configure AI models and features.
  */
 
-import { getRemoteConfig } from "firebase-admin/remote-config";
-import * as logger from "firebase-functions/logger";
+import { getRemoteConfig } from 'firebase-admin/remote-config';
+import * as logger from 'firebase-functions/logger';
 
 // Remote Config caching for dynamic AI model configuration
 let remoteConfigCache: Record<string, string> | null = null;
@@ -34,7 +34,7 @@ export async function getRemoteConfigValue(key: string, defaultValue: any): Prom
     const now = Date.now();
 
     // Return cached value if still valid
-    if (remoteConfigCache && (now - remoteConfigCacheTime) < CACHE_DURATION_MS) {
+    if (remoteConfigCache && now - remoteConfigCacheTime < CACHE_DURATION_MS) {
         const value = remoteConfigCache[key] ?? defaultValue;
         logger.info('[RemoteConfig] Using cached value', { key, value });
         return value;
@@ -58,7 +58,11 @@ export async function getRemoteConfigValue(key: string, defaultValue: any): Prom
         logger.info('[RemoteConfig] Fetched fresh value', { key, value });
         return value;
     } catch (error: any) {
-        logger.warn('[RemoteConfig] Failed to fetch, using default', { key, defaultValue, error: error.message });
+        logger.warn('[RemoteConfig] Failed to fetch, using default', {
+            key,
+            defaultValue,
+            error: error.message,
+        });
         return DEFAULT_CONFIG[key] ?? defaultValue;
     }
 }
@@ -70,23 +74,26 @@ export async function getThinkingLevel(taskKey: string): Promise<string | null> 
     // First try task-specific key
     const taskSpecificKey = `ai_thinking_level_${taskKey}`;
     const taskSpecificValue = await getRemoteConfigValue(taskSpecificKey, null);
-    
+
     // SDK expects lowercase values: 'minimal', 'low', 'medium', 'high'
     const validLevels = ['minimal', 'low', 'medium', 'high'];
-    
+
     if (taskSpecificValue && validLevels.includes(taskSpecificValue.toLowerCase())) {
         const level = taskSpecificValue.toLowerCase();
         logger.info('[ThinkingLevel] Using task-specific level', { taskKey, level });
         return level;
     }
-    
+
     // Fallback to global setting
-    const globalValue = await getRemoteConfigValue('ai_thinking_level', DEFAULT_CONFIG.ai_thinking_level);
+    const globalValue = await getRemoteConfigValue(
+        'ai_thinking_level',
+        DEFAULT_CONFIG.ai_thinking_level
+    );
     if (globalValue && validLevels.includes(globalValue.toLowerCase())) {
         const level = globalValue.toLowerCase();
         logger.info('[ThinkingLevel] Using global level', { taskKey, level });
         return level;
     }
-    
+
     return null; // Let model use its default
 }

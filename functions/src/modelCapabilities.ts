@@ -13,7 +13,10 @@ const NON_THINKING_VARIANT = /(?:^|-)(?:image|tts|live|audio|embedding)(?:-|$)/;
  */
 export function supportsThinkingLevel(modelId: unknown): boolean {
     if (typeof modelId !== 'string') return false;
-    const name = modelId.trim().toLowerCase().replace(/^models\//, '');
+    const name = modelId
+        .trim()
+        .toLowerCase()
+        .replace(/^models\//, '');
     const match = /^gemini-(\d+)(?:\.\d+)*(?:-|$)/.exec(name);
     if (!match || Number(match[1]) < 3) return false;
     return !NON_THINKING_VARIANT.test(name);

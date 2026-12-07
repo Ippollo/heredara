@@ -430,9 +430,9 @@ export async function findRecoverableSessions(uid: string): Promise<RecordingSes
         // old, so a recording is never deleted unseen. Cleanup is best effort: a failure is logged
         // and recovery goes on. The live and heartbeat checks above already protect active sessions.
         if (session.offeredAt && Date.now() - session.offeredAt > RECORDING_BACKUP_MAX_AGE_MS) {
-            await store.deleteSession(session.id).catch((err) =>
-                console.warn('Could not delete an expired recording backup', err)
-            );
+            await store
+                .deleteSession(session.id)
+                .catch((err) => console.warn('Could not delete an expired recording backup', err));
             continue;
         }
         if (session.chunkCount === 0) {
