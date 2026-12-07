@@ -13,7 +13,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import * as logger from 'firebase-functions/logger';
 import { CallableRequest, HttpsError } from 'firebase-functions/v2/https';
-import { GoogleGenAI, Part, Type } from '@google/genai';
+import { GenerateContentConfig, GoogleGenAI, Part, Type } from '@google/genai';
 import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
 import { supportsThinkingLevel } from '../src/modelCapabilities';
@@ -23,7 +23,8 @@ import type {
     TranscribeEntryRequest,
 } from '../types';
 import { getTitleSystemInstruction } from '../src/prompts';
-import { MOODS, normalizeMood } from '../src/moods';
+import { MOODS } from '../src/moods';
+import { parseJsonResponse, normalizeAnalysis, readTranscription } from './analysisJson';
 
 // Note: This handler uses aiService abstractions, not direct genAI access.
 // setGenAI is kept for consistency with other handlers but is a no-op here.
@@ -228,27 +229,6 @@ async function analysisModelConfig() {
     return { modelId, thinkingConfig };
 }
 
-function parseJsonResponse(response: string): any {
-    try {
-        return JSON.parse(response);
-    } catch (e) {
-        const jsonMatch = response.match(/\{[\s\S]*\}/);
-        if (jsonMatch) return JSON.parse(jsonMatch[0]);
-        throw new Error('Failed to parse AI response as JSON');
-    }
-}
-
-/** Fills in the analysis fields the model left out, and maps mood onto the fixed list. */
-function normalizeAnalysis(result: any) {
-    return {
-        title: result.title || 'Untitled Entry',
-        summary: result.summary || '',
-        mood: normalizeMood(result.mood),
-        tags: result.tags || [],
-        insights: result.insights || [],
-    };
-}
-
 /**
  * Analyze a journal entry in one step (text, or inline audio from older app versions).
  */
@@ -303,7 +283,7 @@ export async function handleAnalyzeEntry(data: AnalyzeEntryRequest, request: Cal
         parts.push({ text: `Journal Entry Text:\n\n${input}` });
     }
 
-    const config: any = {
+    const config: GenerateContentConfig = {
         responseMimeType: 'application/json',
         responseSchema: buildAnalysisResponseSchema(),
     };
@@ -318,7 +298,8 @@ export async function handleAnalyzeEntry(data: AnalyzeEntryRequest, request: Cal
 
     const parsed = parseJsonResponse(response);
     const result = {
-        transcription: parsed.transcription || (isAudio ? 'Transcription unavailable' : input),
+        transcription:
+            readTranscription(parsed) || (isAudio ? 'Transcription unavailable' : String(input)),
         ...normalizeAnalysis(parsed),
     };
 
@@ -475,7 +456,7 @@ export async function handleAnalyzeTranscript(
         "insights": [{"type": "philosophy|memory|advice|observation|question", "title": "...", "content": "..."}, ...]
     }`;
 
-    const config: any = {
+    const config: GenerateContentConfig = {
         responseMimeType: 'application/json',
         responseSchema: buildAnalysisResponseSchema({ includeTranscription: false }),
     };

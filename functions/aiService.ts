@@ -10,6 +10,7 @@
  * - GCS URI conversion for efficient file handling
  */
 
+import type { GenerateContentConfig, GenerateContentParameters } from '@google/genai';
 import { GoogleGenAI, Part } from '@google/genai';
 import { logger } from 'firebase-functions';
 
@@ -135,7 +136,7 @@ export function convertToGcsUri(url: string): string | null {
 interface GenerateContentOptions {
     model: string;
     contents: string | Part[];
-    config?: any;
+    config?: GenerateContentConfig;
     systemInstruction?: string;
 }
 
@@ -150,9 +151,9 @@ export async function generateContent({
 }: GenerateContentOptions): Promise<string> {
     const client = getGenAIClient();
 
-    const request: any = {
+    const request: GenerateContentParameters = {
         model,
-        contents: typeof contents === 'string' ? contents : undefined,
+        contents,
         config: {
             ...config,
             systemInstruction: systemInstruction
@@ -160,11 +161,6 @@ export async function generateContent({
                 : undefined,
         },
     };
-
-    // Handle complex content (multimodal)
-    if (Array.isArray(contents)) {
-        request.contents = contents;
-    }
 
     const response = await client.models.generateContent(request);
     return response.text || '';
@@ -200,7 +196,7 @@ export async function generateContentWithFinishReason({
 interface GenerateMultimodalOptions {
     model: string;
     parts: any[]; // Using any[] to simplify Part handling for now, can be strict Part[] later
-    config?: any;
+    config?: GenerateContentConfig;
     systemInstruction?: string;
 }
 
