@@ -36,7 +36,7 @@ describe('parseJsonResponse', () => {
     });
 
     it('ignores braces inside strings', () => {
-        const obj = { title: 'a } b { c', summary: 'say "hi" \ }' };
+        const obj = { title: 'a } b { c', summary: 'say "hi" \\ }' };
         expect(parseJsonResponse('Result: ' + JSON.stringify(obj) + ' done')).toEqual(obj);
     });
 

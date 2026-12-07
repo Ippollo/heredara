@@ -18,6 +18,7 @@ import {
     reanalyzeEntry,
     toFailedEntry,
     saveWithRetry,
+    clearPendingResults,
     ANALYSIS_FAILED_MESSAGE,
     SAVE_FAILED_MESSAGE,
     TRANSCRIPT_KEPT_MESSAGE,
@@ -374,6 +375,26 @@ describe('entryProcessor failure handling', () => {
             expect(result.title).toBe('River Walk');
             expect(result.processingStatus).toBeNull();
             expect(result.processingError).toBeNull();
+        });
+
+        it('forgets the kept result after clearPendingResults (sign-out), so Try again re-runs AI', async () => {
+            vi.useFakeTimers();
+            vi.mocked(analyzeEntry).mockResolvedValue(aiResult);
+            vi.mocked(saveEntry)
+                .mockResolvedValueOnce(undefined)
+                .mockRejectedValue(new Error('timeout'));
+            const state = makeCallbacks();
+            const promise = processNewEntry('text', 0, state.callbacks);
+            await vi.advanceTimersByTimeAsync(10000);
+            const id = await promise;
+            const shown = state.entries.find((e) => e.id === id)!;
+
+            clearPendingResults();
+
+            vi.mocked(saveEntry).mockReset();
+            vi.mocked(saveEntry).mockResolvedValue(undefined);
+            await retryFailedEntry(shown);
+            expect(analyzeEntry).toHaveBeenCalledTimes(2);
         });
     });
 

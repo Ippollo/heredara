@@ -80,6 +80,11 @@ export function failureMessage(error: unknown, fallback: string, hasTranscript =
 /** Analysis results held in memory when the final save failed, so Try again need not re-run AI. */
 const pendingResults = new Map<string, JournalEntry>();
 
+/** Drops held analysis results (and any audio with them). Called on sign-out. */
+export function clearPendingResults(): void {
+    pendingResults.clear();
+}
+
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** Saves an entry, retrying with backoff. Throws the last error if every attempt fails. */
