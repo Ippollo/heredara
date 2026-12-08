@@ -190,6 +190,13 @@ Without it, nothing breaks; the old documents just stay.
   list, and add its origin to `ALLOWED_ORIGINS` in `functions/.env`.
 - **Auth emails:** Authentication > Templates lets you change the sender name, the
   reply-to address and the message text, and set a custom sender domain.
+- **Auth email links on your domain:** to make password reset and verification links
+  open on your custom domain, the action URL must be `https://<your-domain>/__/auth/action`
+  (Firebase's own handler, which Hosting serves on any connected domain; no code needed).
+  Changing it in Templates > Customize action URL may fail with
+  `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`. If it does, open a case with Firebase Support,
+  giving your project number and the URL. They apply it by hand, usually within a few
+  days. The URL applies to every Auth email template.
 
 ## 11. Deploy
 
