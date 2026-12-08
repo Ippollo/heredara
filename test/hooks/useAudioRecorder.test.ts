@@ -320,6 +320,14 @@ describe('useAudioRecorder', () => {
         expect(await backend.listSessions('user-a')).toEqual([]);
     });
 
+    it("asks for no exact device when the input is 'default'", async () => {
+        const hook = render();
+        await start(hook);
+
+        const call = vi.mocked(navigator.mediaDevices.getUserMedia).mock.calls.at(-1)?.[0];
+        expect((call?.audio as MediaTrackConstraints).deviceId).toBeUndefined();
+    });
+
     it('reports a microphone failure through onError, without alert()', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(

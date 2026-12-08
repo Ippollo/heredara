@@ -20,12 +20,11 @@ import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage
 
 // Helper: Wrap any promise with a timeout
 const withTimeout = <T>(promise: Promise<T>, ms: number, label: string): Promise<T> => {
-    return Promise.race([
-        promise,
-        new Promise<T>((_, reject) =>
-            setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms)
-        ),
-    ]);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timeout = new Promise<T>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 };
 
 /**
