@@ -183,6 +183,11 @@ policy on the collection group `aiUsage`, field `expireAt` (Firestore > Time-to-
 `gcloud firestore fields ttls update expireAt --collection-group=aiUsage --enable-ttl`).
 Without it, nothing breaks; the old documents just stay.
 
+Legacy portal access logs (`legacy_access_logs`, which hold visitor IPs) carry the same
+`expireAt` field, 90 days after the write. Create a second TTL policy on the collection
+group `legacy_access_logs`, field `expireAt`, to delete them
+(`gcloud firestore fields ttls update expireAt --collection-group=legacy_access_logs --enable-ttl`).
+
 ## 10. Optional: a custom domain and auth email branding
 
 - **Custom domain:** Hosting > Add custom domain. Then set `VITE_FIREBASE_AUTH_DOMAIN` to

@@ -541,13 +541,18 @@ Rules:
         jsonStr = jsonMatch[1].trim();
     }
 
-    let profile;
+    // A profile that does not parse (or is not an object) must not be saved as a fresh
+    // rebuild, so throw. Log the size only: the raw output quotes journal entries.
+    let profile: any;
     try {
         profile = JSON.parse(jsonStr);
-    } catch (e) {
-        // Log the size only: the raw output quotes journal entries.
+    } catch {
         logger.error('Failed to parse CoreProfile JSON', { length: text?.length ?? 0 });
-        profile = {};
+        throw new Error('Core profile generation returned invalid JSON');
+    }
+    if (profile === null || typeof profile !== 'object' || Array.isArray(profile)) {
+        logger.error('CoreProfile JSON is not an object', { length: text?.length ?? 0 });
+        throw new Error('Core profile generation returned an unexpected shape');
     }
 
     // Add metadata

@@ -152,8 +152,15 @@ const ConfigSection: React.FC<ConfigSectionProps> = ({ entries, voiceSettings })
         if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
     };
 
-    const updateConfig = (newConfig: LegacyConfig) => {
-        setConfig(newConfig);
+    // The dedication textarea updates state per keystroke but saves on blur and on
+    // unmount. Refs keep the latest config and whether it is unsaved, so the unmount
+    // flush is not stale.
+    const configRef = useRef(config);
+    configRef.current = config;
+    const dedicationDirtyRef = useRef(false);
+
+    const persistConfig = (newConfig: LegacyConfig) => {
+        dedicationDirtyRef.current = false;
         // Use user-specific localStorage key
         const userId = auth.currentUser?.uid;
         if (userId) {
@@ -170,6 +177,25 @@ const ConfigSection: React.FC<ConfigSectionProps> = ({ entries, voiceSettings })
             );
         });
     };
+
+    const updateConfig = (newConfig: LegacyConfig) => {
+        setConfig(newConfig);
+        persistConfig(newConfig);
+    };
+
+    const handleDedicationChange = (value: string) => {
+        const next = { ...configRef.current, dedicationMessage: value };
+        configRef.current = next;
+        dedicationDirtyRef.current = true;
+        setConfig(next);
+    };
+
+    const flushDedication = () => {
+        if (dedicationDirtyRef.current) persistConfig(configRef.current);
+    };
+    const flushDedicationRef = useRef(flushDedication);
+    flushDedicationRef.current = flushDedication;
+    useEffect(() => () => flushDedicationRef.current(), []);
 
     // Recipient handlers
     const handleAddRecipient = () => {
@@ -449,7 +475,8 @@ const ConfigSection: React.FC<ConfigSectionProps> = ({ entries, voiceSettings })
                 </h3>
                 <textarea
                     value={config.dedicationMessage}
-                    onChange={(e) => updateConfig({ ...config, dedicationMessage: e.target.value })}
+                    onChange={(e) => handleDedicationChange(e.target.value)}
+                    onBlur={flushDedication}
                     className="w-full p-3 bg-paper-50 rounded-lg border border-paper-200 text-sm text-brand-800 placeholder-brand-600 focus:ring-1 focus:ring-brand-400 outline-none resize-none mb-4"
                     rows={3}
                     placeholder="Write a heartfelt message..."

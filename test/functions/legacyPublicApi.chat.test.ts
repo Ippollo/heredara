@@ -245,6 +245,21 @@ beforeEach(() => {
     refundUsage.mockResolvedValue(undefined);
 });
 
+describe('legacyPortalApi access logs', () => {
+    it('stamps each log with an expireAt 90 days ahead, for the TTL policy', async () => {
+        const before = Date.now();
+        await chat({ legacyKey: '' }, bearer(GOOD_TOKEN));
+
+        expect(accessLogs.length).toBeGreaterThan(0);
+        for (const log of accessLogs) {
+            expect(log.expireAt).toBeInstanceOf(Date);
+            const days = (log.expireAt.getTime() - before) / (24 * 60 * 60 * 1000);
+            expect(days).toBeGreaterThan(89.99);
+            expect(days).toBeLessThan(90.01);
+        }
+    });
+});
+
 describe('legacyPortalApi chat — linked account (no legacy key)', () => {
     it('succeeds with a valid ID token and a live link, using the server-side key', async () => {
         const res = await chat({ legacyKey: '' }, bearer(GOOD_TOKEN));
