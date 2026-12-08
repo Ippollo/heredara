@@ -10,7 +10,7 @@
  */
 
 import * as logger from 'firebase-functions/logger';
-import type { CallableRequest } from 'firebase-functions/v2/https';
+import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
 import { supportsThinkingLevel } from '../src/modelCapabilities';
@@ -96,7 +96,7 @@ export async function handleMentorChat(data: MentorChatRequest, request?: Callab
     const uid = request?.auth?.uid;
 
     if (!Array.isArray(rawHistory)) {
-        throw new Error('Invalid request: history must be an array');
+        throw new HttpsError('invalid-argument', 'Invalid request: history must be an array');
     }
 
     const timestamp = Date.now();
@@ -108,7 +108,7 @@ export async function handleMentorChat(data: MentorChatRequest, request?: Callab
     }));
 
     if (typeof message !== 'string' || !message.trim()) {
-        throw new Error('Message is required');
+        throw new HttpsError('invalid-argument', 'Message is required');
     }
     const userText = message.slice(0, MAX_CHAT_TEXT);
     contents.push({ role: 'user', parts: [{ text: userText }] });

@@ -6,7 +6,7 @@
 
 import { getFirestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
-import { CallableRequest } from 'firebase-functions/v2/https';
+import { CallableRequest, HttpsError } from 'firebase-functions/v2/https';
 import { Type } from '@google/genai';
 import * as aiService from '../aiService';
 import { userAccountExists } from '../accountDeletion';
@@ -20,13 +20,14 @@ import type {
 } from '../types';
 import { LIFE_PILLARS } from '../src/prompts';
 import { boundEntries } from './inputLimits';
+import { normalizeBiographer, normalizeLifeThemes, parseJsonResponse } from './analysisJson';
 
 /**
  * Biographer analysis - analyzes entries to identify life story gaps and generate prompts.
  */
 export async function handleBiographerAnalysis(data: BiographerAnalysisRequest) {
     if (!Array.isArray(data.entries)) {
-        throw new Error('Invalid request: entries must be an array');
+        throw new HttpsError('invalid-argument', 'Invalid request: entries must be an array');
     }
     // Bounded: the entries come from the client.
     // Newest first, so the ones kept are the newest.
@@ -147,17 +148,25 @@ Keep questions warm, personal, conversational. Use "you" and "your". No therapy-
     });
 
     if (!text) throw new Error('No response');
-    const result = JSON.parse(text);
+    // A reply that is not JSON throws a plain Error: the usage slot is refunded and the
+    // client gets the generic message. The text quotes entries, so only its length is logged.
+    let result;
+    try {
+        result = normalizeBiographer(parseJsonResponse(text));
+    } catch (error) {
+        logger.error('Biographer reply could not be read', { length: text.length });
+        throw error;
+    }
 
     const finalPillars = LIFE_PILLARS.map((staticP) => {
-        const aiP = result.pillars.find((p: any) => p.id === staticP.id);
+        const aiP = result.pillars.find((p) => p.id === staticP.id);
         return {
             ...staticP,
             status: aiP ? aiP.status : 'empty',
         };
     });
 
-    const finalPrompts = result.prompts.map((p: any, idx: number) => ({
+    const finalPrompts = result.prompts.map((p, idx) => ({
         id: `bio-gen-${Date.now()}-${idx}`,
         text: p.text,
         category: 'biography',
@@ -180,7 +189,7 @@ Keep questions warm, personal, conversational. Use "you" and "your". No therapy-
  */
 export async function handleExtractLifeThemes(data: ExtractLifeThemesRequest) {
     if (!Array.isArray(data.entries)) {
-        throw new Error('Invalid request: entries must be an array');
+        throw new HttpsError('invalid-argument', 'Invalid request: entries must be an array');
     }
     // Bounded: the entries come from the client.
     const entries = boundEntries(data.entries);
@@ -302,10 +311,16 @@ Write as if speaking directly to the journal owner. This applies to themes, conn
     });
 
     if (!text) throw new Error('Failed to extract themes');
-    const result = JSON.parse(text);
+    let result;
+    try {
+        result = normalizeLifeThemes(parseJsonResponse(text));
+    } catch (error) {
+        logger.error('Life themes reply could not be read', { length: text.length });
+        throw error;
+    }
 
     logger.info(
-        `Extracted ${result.themes?.length || 0} themes, ${result.connections?.length || 0} connections, ${result.values?.length || 0} values`
+        `Extracted ${result.themes.length} themes, ${result.connections.length} connections, ${result.values.length} values`
     );
     return { success: true, data: result };
 }
@@ -356,7 +371,7 @@ export async function handleRefreshCoreProfile(
     context: CallableRequest
 ) {
     const uid = context.auth?.uid;
-    if (!uid) throw new Error('Authentication required');
+    if (!uid) throw new HttpsError('unauthenticated', 'You must be signed in to use this feature.');
 
     // Bounded: the entries come from the client.
     const entries = Array.isArray(data.entries) ? boundEntries(data.entries) : [];
@@ -389,11 +404,24 @@ export async function handleRefreshCoreProfile(
 export async function handleAnalyzeWritingStyle(data: AnalyzeWritingStyleRequest) {
     const { entries } = data;
 
-    if (!Array.isArray(entries) || entries.length < 3) {
-        throw new Error('At least 3 entries with transcriptions are required for style analysis');
+    // Only entries with real text count: the client can send entries without a transcription.
+    const withText = Array.isArray(entries)
+        ? entries.filter(
+              (e) =>
+                  typeof e === 'object' &&
+                  e !== null &&
+                  typeof e.transcription === 'string' &&
+                  e.transcription.trim() !== ''
+          )
+        : [];
+    if (withText.length < 3) {
+        throw new HttpsError(
+            'invalid-argument',
+            'At least 3 entries with transcriptions are required for style analysis'
+        );
     }
 
-    const entrySamples = entries
+    const entrySamples = withText
         .slice(0, 5)
         .map(
             (e, idx) =>

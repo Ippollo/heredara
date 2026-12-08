@@ -8,7 +8,9 @@ import { Type } from '@google/genai';
 import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
 import { supportsThinkingLevel } from '../src/modelCapabilities';
+import * as logger from 'firebase-functions/logger';
 import { boundEntries } from './inputLimits';
+import { normalizeMatchingIds, parseJsonResponse } from './analysisJson';
 import type { SemanticSearchRequest } from '../types';
 
 /**
@@ -72,6 +74,15 @@ If no entries are relevant, return an empty array.`,
         return { success: true, data: { matchingIds: [] } };
     }
 
-    const result = JSON.parse(text);
-    return { success: true, data: result };
+    // Not JSON: a plain Error (usage refunded, generic message). Only the length is logged.
+    let matchingIds: string[];
+    try {
+        matchingIds = normalizeMatchingIds(parseJsonResponse(text));
+    } catch (error) {
+        logger.error('Search reply could not be read', { length: text.length });
+        throw error;
+    }
+    // Only ids that were in the request can match.
+    const known = new Set(entries.map((e: any) => e.id));
+    return { success: true, data: { matchingIds: matchingIds.filter((id) => known.has(id)) } };
 }

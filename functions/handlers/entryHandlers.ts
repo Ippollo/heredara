@@ -265,7 +265,7 @@ function validateAnalyzeEntryInput(input: unknown, isAudio: unknown) {
  */
 export async function handleAnalyzeEntry(data: AnalyzeEntryRequest, request: CallableRequest) {
     const { input, isAudio, promptContext } = data;
-    if (!input) throw new Error('Input is required');
+    if (!input) throw new HttpsError('invalid-argument', 'Input is required');
     validateAnalyzeEntryInput(input, isAudio);
 
     const { recentTitlesText, voiceStyleInstruction } = await loadAnalysisContext(

@@ -105,11 +105,45 @@ describe('processAIRequest error handling', () => {
         });
     });
 
-    it('still wraps a plain Error as internal', async () => {
-        handleMentorChat.mockRejectedValue(new Error('boom'));
-        await expect(call(req('mentorChat'))).rejects.toMatchObject({
+    it('wraps a plain Error as internal with a fixed message, never its own text', async () => {
+        handleMentorChat.mockRejectedValue(
+            new TypeError("Cannot read properties of undefined (reading 'x')")
+        );
+        const error = await call(req('mentorChat')).catch((e: any) => e);
+        expect(error).toMatchObject({
             code: 'internal',
-            message: 'Failed to process request: boom',
+            message: 'Something went wrong. Please try again.',
+        });
+        expect(error.message).not.toContain('Cannot read');
+    });
+
+    it.each([
+        ['null', null],
+        ['a string', 'mentorChat'],
+        ['an array', ['mentorChat']],
+        ['a number', 7],
+    ])('refuses request data that is %s', async (_label, data) => {
+        await expect(call({ app: {}, auth: { uid: 'u' }, data })).rejects.toMatchObject({
+            code: 'invalid-argument',
+        });
+        expect(handleMentorChat).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        ['missing', undefined],
+        ['empty', '  '],
+        ['a number', 5],
+        ['an object', { x: 1 }],
+    ])('refuses an action that is %s', async (_label, action) => {
+        await expect(call({ app: {}, auth: { uid: 'u' }, data: { action } })).rejects.toMatchObject(
+            { code: 'invalid-argument' }
+        );
+    });
+
+    it('refuses an unknown action as invalid-argument', async () => {
+        await expect(call(req('nope'))).rejects.toMatchObject({
+            code: 'invalid-argument',
+            message: 'Unknown action.',
         });
     });
 });
