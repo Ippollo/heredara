@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { supportsThinkingLevel } from '../../functions/src/modelCapabilities';
+import { supportsThinkingLevel, thinkingBudgetFor } from '../../functions/src/modelCapabilities';
 
 describe('supportsThinkingLevel', () => {
     it.each([
@@ -33,5 +33,23 @@ describe('supportsThinkingLevel', () => {
     it('is false for non-strings', () => {
         expect(supportsThinkingLevel(undefined)).toBe(false);
         expect(supportsThinkingLevel(null)).toBe(false);
+    });
+});
+
+describe('thinkingBudgetFor', () => {
+    it.each([
+        ['minimal', 1024],
+        ['low', 1024],
+        ['medium', 4096],
+        ['high', 8192],
+        ['HIGH', 8192],
+        [' Low ', 1024],
+        ['unknown', 4096],
+        ['', 4096],
+        [null, 4096],
+        [undefined, 4096],
+        ['constructor', 4096],
+    ])('maps %j to %d', (level, budget) => {
+        expect(thinkingBudgetFor(level)).toBe(budget);
     });
 });

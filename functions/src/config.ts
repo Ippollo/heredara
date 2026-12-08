@@ -12,6 +12,21 @@ import * as logger from 'firebase-functions/logger';
 let remoteConfigCache: Record<string, string> | null = null;
 let remoteConfigCacheTime = 0;
 const CACHE_DURATION_MS = 5 * 60 * 1000; // 5 minutes
+let remoteConfigFetch: Promise<Record<string, string>> | null = null;
+
+/** The default value of each template parameter. */
+async function fetchRemoteConfigDefaults(): Promise<Record<string, string>> {
+    const template = await getRemoteConfig().getTemplate();
+    const values: Record<string, string> = {};
+    if (template.parameters) {
+        for (const [paramKey, paramValue] of Object.entries(template.parameters)) {
+            if ((paramValue as any).defaultValue?.value) {
+                values[paramKey] = (paramValue as any).defaultValue.value;
+            }
+        }
+    }
+    return values;
+}
 
 // Default model values (fallbacks if Remote Config fails)
 export const DEFAULT_CONFIG: Record<string, any> = {
@@ -41,18 +56,14 @@ export async function getRemoteConfigValue(key: string, defaultValue: any): Prom
     }
 
     try {
-        const template = await getRemoteConfig().getTemplate();
-        remoteConfigCache = {};
-
-        // Extract default values from template parameters
-        if (template.parameters) {
-            for (const [paramKey, paramValue] of Object.entries(template.parameters)) {
-                if ((paramValue as any).defaultValue?.value) {
-                    remoteConfigCache[paramKey] = (paramValue as any).defaultValue.value;
-                }
-            }
+        // Concurrent callers share one fetch; it is cleared when it settles (also on
+        // failure), so a later call tries again.
+        if (!remoteConfigFetch) {
+            remoteConfigFetch = fetchRemoteConfigDefaults().finally(() => {
+                remoteConfigFetch = null;
+            });
         }
-
+        remoteConfigCache = await remoteConfigFetch;
         remoteConfigCacheTime = now;
         const value = remoteConfigCache[key] ?? defaultValue;
         logger.info('[RemoteConfig] Fetched fresh value', { key, value });

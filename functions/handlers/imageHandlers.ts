@@ -24,6 +24,44 @@ const MEDIUMS = [
 ];
 const DEFAULT_MEDIUM = '35mm film';
 
+/** Largest reference photo accepted (decoded), the same bound the portal uses for inline images. */
+export const MAX_IDENTITY_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IDENTITY_IMAGE_CHARS = Math.ceil(MAX_IDENTITY_IMAGE_BYTES / 3) * 4;
+// The image types Gemini takes. The profile photo is stored as uploaded, so iPhone
+// photos can be HEIC.
+const IDENTITY_IMAGE_TYPES = new Set([
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+]);
+
+/** The handler reads only entry.title, entry.summary and entry.mood. */
+function validateMemoryScapeInput(entry: unknown, identityImage: unknown) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) {
+        throw new HttpsError('invalid-argument', 'An entry is required.');
+    }
+    if (identityImage === undefined || identityImage === null) return;
+    const image = identityImage as { data?: unknown; mimeType?: unknown };
+    if (typeof image !== 'object' || typeof image.data !== 'string' || image.data.length === 0) {
+        throw new HttpsError('invalid-argument', 'The reference photo is not valid.');
+    }
+    if (image.data.length > MAX_IDENTITY_IMAGE_CHARS) {
+        throw new HttpsError('invalid-argument', 'The reference photo is too large.');
+    }
+    if (
+        image.mimeType !== undefined &&
+        (typeof image.mimeType !== 'string' ||
+            !IDENTITY_IMAGE_TYPES.has(image.mimeType.trim().toLowerCase()))
+    ) {
+        throw new HttpsError(
+            'invalid-argument',
+            'The reference photo must be a JPEG, PNG, WebP or HEIC image.'
+        );
+    }
+}
+
 function isFlagOn(value: unknown): boolean {
     return value === true || (typeof value === 'string' && value.trim().toLowerCase() === 'true');
 }
@@ -39,7 +77,10 @@ export async function handleGenerateMemoryScape(data: GenerateMemoryScapeRequest
         throw new HttpsError('failed-precondition', 'Image generation is turned off.');
     }
 
-    const { entry, identityImage, styleOptions } = data;
+    const { entry, identityImage: rawIdentityImage, styleOptions } = data;
+    validateMemoryScapeInput(entry, rawIdentityImage);
+    // A null reference photo means none was given
+    const identityImage = rawIdentityImage ?? undefined;
 
     // The style is the only choice the app offers. Everything else is fixed: balanced
     // intensity (subdued palette), balanced abstraction (grounded in recognizable reality)
@@ -128,7 +169,7 @@ Choose whichever best serves the emotional metaphor. If including a figure, use 
                 parts: [
                     {
                         inlineData: {
-                            mimeType: identityImage.mimeType || 'image/jpeg',
+                            mimeType: identityImage.mimeType?.trim().toLowerCase() || 'image/jpeg',
                             data: identityImage.data,
                         },
                     },
@@ -152,6 +193,13 @@ Choose whichever best serves the emotional metaphor. If including a figure, use 
                 }
             }
         }
+        // No image came back (for example a safety refusal). Do not fall back to Imagen:
+        // that would cost a second model and make a picture without the person's face.
+        logger.warn('[MemoryScape] The image edit model returned no image');
+        throw new HttpsError(
+            'failed-precondition',
+            "We couldn't make this image with your photo. Please try again."
+        );
     }
 
     const imageResult = await aiService.generateImage({
