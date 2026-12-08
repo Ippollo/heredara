@@ -46,11 +46,39 @@ const VoiceProfileSettings: React.FC<VoiceProfileSettingsProps> = ({
     const fileInputRef = useRef<HTMLInputElement>(null);
     const photoUrlRef = useRef<string | null>(null);
 
+    // The name is saved on blur and on unmount, not per keystroke. Refs hold the latest
+    // typed values and what was last saved, so the unmount flush is never stale.
+    const nameRef = useRef({ first: firstName, last: lastName });
+    const savedNameRef = useRef({ first: firstName, last: lastName });
+    const settingsRef = useRef(settings);
+    const onUpdateSettingsRef = useRef(onUpdateSettings);
+    settingsRef.current = settings;
+    onUpdateSettingsRef.current = onUpdateSettings;
+
     // Sync settings changes
     useEffect(() => {
-        setFirstName(settings.firstName || '');
-        setLastName(settings.lastName || '');
+        const first = settings.firstName || '';
+        const last = settings.lastName || '';
+        setFirstName(first);
+        setLastName(last);
+        nameRef.current = { first, last };
+        savedNameRef.current = { first, last };
     }, [settings]);
+
+    const saveNameIfChanged = () => {
+        const { first, last } = nameRef.current;
+        if (first === savedNameRef.current.first && last === savedNameRef.current.last) return;
+        savedNameRef.current = { first, last };
+        onUpdateSettingsRef.current({
+            ...settingsRef.current,
+            firstName: first,
+            lastName: last,
+            authorName: `${first} ${last}`.trim(),
+        });
+    };
+
+    // Closing the modal (Escape, backdrop) without blurring an input must not lose the edit.
+    useEffect(() => saveNameIfChanged, []);
 
     // Load the profile photo and writing voice profile on mount
     useEffect(() => {
@@ -89,17 +117,13 @@ const VoiceProfileSettings: React.FC<VoiceProfileSettingsProps> = ({
     };
 
     const handleFirstNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const newFirst = e.target.value;
-        setFirstName(newFirst);
-        const fullName = `${newFirst} ${lastName}`.trim();
-        onUpdateSettings({ ...settings, firstName: newFirst, authorName: fullName });
+        nameRef.current = { ...nameRef.current, first: e.target.value };
+        setFirstName(e.target.value);
     };
 
     const handleLastNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const newLast = e.target.value;
-        setLastName(newLast);
-        const fullName = `${firstName} ${newLast}`.trim();
-        onUpdateSettings({ ...settings, lastName: newLast, authorName: fullName });
+        nameRef.current = { ...nameRef.current, last: e.target.value };
+        setLastName(e.target.value);
     };
 
     const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -178,6 +202,7 @@ const VoiceProfileSettings: React.FC<VoiceProfileSettingsProps> = ({
                                     type="text"
                                     value={firstName}
                                     onChange={handleFirstNameChange}
+                                    onBlur={saveNameIfChanged}
                                     placeholder="First Name"
                                     className="w-full px-4 py-3 rounded-xl border border-paper-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all bg-white text-brand-900 placeholder-brand-300"
                                 />
@@ -185,6 +210,7 @@ const VoiceProfileSettings: React.FC<VoiceProfileSettingsProps> = ({
                                     type="text"
                                     value={lastName}
                                     onChange={handleLastNameChange}
+                                    onBlur={saveNameIfChanged}
                                     placeholder="Last Name"
                                     className="w-full px-4 py-3 rounded-xl border border-paper-300 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 outline-none transition-all bg-white text-brand-900 placeholder-brand-300"
                                 />

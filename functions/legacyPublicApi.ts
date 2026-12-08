@@ -299,21 +299,30 @@ interface CallerAddress {
     edge: string;
 }
 
+/** How long an access log (it holds visitor IPs) is kept before its TTL expiry. */
+export const LEGACY_ACCESS_LOG_RETENTION_DAYS = 90;
+
 /**
- * Log access for audit purposes
+ * Log access for audit purposes. Each doc carries `expireAt`, but nothing deletes it
+ * until a Firestore TTL policy exists on legacy_access_logs.expireAt (docs/SETUP.md).
  */
 async function logAccess(accessKey: string, ip: CallerAddress, action: string, success: boolean) {
     try {
-        await getFirestore().collection('legacy_access_logs').add({
-            accessKey,
-            // `ip` is the visitor as Hosting forwards it, and can be forged by
-            // someone calling the function URL directly. `edge` can't be.
-            ip: ip.client,
-            edge: ip.edge,
-            action,
-            success,
-            timestamp: FieldValue.serverTimestamp(),
-        });
+        await getFirestore()
+            .collection('legacy_access_logs')
+            .add({
+                accessKey,
+                // `ip` is the visitor as Hosting forwards it, and can be forged by
+                // someone calling the function URL directly. `edge` can't be.
+                ip: ip.client,
+                edge: ip.edge,
+                action,
+                success,
+                timestamp: FieldValue.serverTimestamp(),
+                expireAt: new Date(
+                    Date.now() + LEGACY_ACCESS_LOG_RETENTION_DAYS * 24 * 60 * 60 * 1000
+                ),
+            });
     } catch (e) {
         logger.warn('[Legacy] Failed to log access:', e);
     }
@@ -521,7 +530,8 @@ export const legacyPortalApi = onRequest(
     {
         cors: false, // handled below, against getAllowedOrigins()
         timeoutSeconds: 120,
-        memory: '4GiB',
+        // JSON, and images of at most MAX_INLINE_IMAGE_BYTES held in memory.
+        memory: '1GiB',
         // The per-minute limiter is in memory per instance, so each new instance
         // resets it; a cap on instances bounds how far that can be stretched.
         maxInstances: 5,

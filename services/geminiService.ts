@@ -1,7 +1,6 @@
 import {
     AiResponse,
     JournalEntry,
-    Prompt,
     LifeThemes,
     BiographerResponse,
     MemoryScapeOptions,
@@ -175,19 +174,6 @@ export const generateMemoryScape = async (
     const blob = new Blob([byteArray], { type: result.mimeType });
 
     return blob;
-};
-
-export const generateContextualPrompts = async (entries: JournalEntry[]): Promise<Prompt[]> => {
-    try {
-        const result = await callCloudFunction<Prompt[]>(
-            'contextualPrompts',
-            { entries: entries as unknown as Record<string, unknown>[] },
-            45000
-        );
-        return result;
-    } catch {
-        return [];
-    }
 };
 
 export const extractLifeThemes = async (entries: JournalEntry[]): Promise<LifeThemes> => {
