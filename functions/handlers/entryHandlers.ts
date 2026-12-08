@@ -16,7 +16,7 @@ import { CallableRequest, HttpsError } from 'firebase-functions/v2/https';
 import { GenerateContentConfig, Part, Type } from '@google/genai';
 import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
-import { supportsThinkingLevel } from '../src/modelCapabilities';
+import { supportsThinkingLevel, thinkingBudgetFor } from '../src/modelCapabilities';
 import type {
     AnalyzeEntryRequest,
     AnalyzeTranscriptRequest,
@@ -118,6 +118,7 @@ export function buildAnalysisResponseSchema({ includeTranscription = true } = {}
 // In-memory cache for writing voice profiles (avoids extra Firestore read per entry)
 const voiceProfileCache = new Map<string, { data: Record<string, unknown>; expires: number }>();
 const VOICE_PROFILE_TTL = 5 * 60 * 1000; // 5 minutes
+export const VOICE_PROFILE_CACHE_MAX = 1000; // hard cap on cached users
 
 async function getCachedVoiceProfile(uid: string): Promise<Record<string, unknown> | null> {
     const cached = voiceProfileCache.get(uid);
@@ -129,6 +130,13 @@ async function getCachedVoiceProfile(uid: string): Promise<Record<string, unknow
         const userDoc = await getFirestore().collection('users').doc(uid).get();
         const profile = userDoc.data()?.writingVoiceProfile || null;
         // Cache both positive and null results to avoid repeated reads
+        // Bounded like the rate-limit maps in legacyPublicApi: evict the oldest-inserted keys
+        voiceProfileCache.delete(uid);
+        while (voiceProfileCache.size >= VOICE_PROFILE_CACHE_MAX) {
+            const oldest = voiceProfileCache.keys().next().value;
+            if (oldest === undefined) break;
+            voiceProfileCache.delete(oldest);
+        }
         voiceProfileCache.set(uid, {
             data: profile as Record<string, unknown>,
             expires: Date.now() + VOICE_PROFILE_TTL,
@@ -211,16 +219,45 @@ async function analysisModelConfig() {
         DEFAULT_CONFIG.ai_model_single_entry
     );
     const thinkingLevel = await getThinkingLevel('singleEntry');
+    // This step passes a token budget, where the other handlers pass a thinkingLevel. The
+    // budget is kept so the main recording pipeline's cost and output do not change.
     const thinkingConfig =
         thinkingLevel && supportsThinkingLevel(modelId)
-            ? {
-                  thinkingBudget:
-                      ({ low: 1024, medium: 4096, high: 8192 } as Record<string, number>)[
-                          thinkingLevel
-                      ] || 4096,
-              }
+            ? { thinkingBudget: thinkingBudgetFor(thinkingLevel) }
             : undefined;
     return { modelId, thinkingConfig };
+}
+
+/**
+ * Largest inline audio, as base64 text: the same 15 MB of audio that transcribeEntry
+ * will send inline, which is about 30 minutes of recording.
+ */
+export const MAX_INLINE_AUDIO_BASE64_CHARS = Math.ceil(INLINE_AUDIO_MAX_BYTES / 3) * 4;
+
+/** Refuses input of the wrong shape or size before any model is called. */
+function validateAnalyzeEntryInput(input: unknown, isAudio: unknown) {
+    if (isAudio) {
+        const audio = input as { data?: unknown; mimeType?: unknown } | null;
+        if (
+            typeof input !== 'object' ||
+            !audio ||
+            typeof audio.data !== 'string' ||
+            audio.data.length === 0 ||
+            (audio.mimeType !== undefined && typeof audio.mimeType !== 'string')
+        ) {
+            throw new HttpsError('invalid-argument', 'The audio input is not valid.');
+        }
+        if (audio.data.length > MAX_INLINE_AUDIO_BASE64_CHARS) {
+            throw new HttpsError('invalid-argument', 'This recording is too large to analyze.');
+        }
+        return;
+    }
+    if (typeof input !== 'string') {
+        throw new HttpsError('invalid-argument', 'The entry text must be a string.');
+    }
+    if (input.length > MAX_ANALYSIS_TRANSCRIPT_CHARS) {
+        throw new HttpsError('invalid-argument', 'This entry is too long to analyze.');
+    }
 }
 
 /**
@@ -229,6 +266,7 @@ async function analysisModelConfig() {
 export async function handleAnalyzeEntry(data: AnalyzeEntryRequest, request: CallableRequest) {
     const { input, isAudio, promptContext } = data;
     if (!input) throw new Error('Input is required');
+    validateAnalyzeEntryInput(input, isAudio);
 
     const { recentTitlesText, voiceStyleInstruction } = await loadAnalysisContext(
         request.auth?.uid
