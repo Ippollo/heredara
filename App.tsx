@@ -60,7 +60,7 @@ function App() {
         clearUserSettings,
         showOnboarding,
         completeOnboarding,
-        setLifeThemesCache,
+        reloadCoreProfile,
         isProcessing,
         processingEntry,
     } = useJournal();
@@ -144,39 +144,10 @@ function App() {
         isFirstSync.current = false;
     }, []);
 
-    // Refresh lifeThemesCache when navigating to insights
+    // Re-read the stored core profile when navigating to insights
     useEffect(() => {
-        if (view === 'insights') {
-            import('./services/dbService').then(({ getCoreProfile }) => {
-                getCoreProfile()
-                    .then((profile) => {
-                        if (profile) {
-                            const themes = (profile.lifeThemes || []).map((t: unknown) =>
-                                typeof t === 'string'
-                                    ? { topic: t, context: '' }
-                                    : (t as { topic: string; context: string })
-                            );
-                            const values =
-                                profile.values ||
-                                (profile.coreValues || []).map((v: unknown) =>
-                                    typeof v === 'string'
-                                        ? { value: v, strength: 50 }
-                                        : (v as { value: string; strength: number })
-                                );
-                            setLifeThemesCache({
-                                themes,
-                                connections: profile.connections || [],
-                                values,
-                                sentimentTrend: profile.sentimentTrend,
-                                lastUpdated: profile.lastAnalyzedAt,
-                                entryCount: profile.entryCount,
-                            });
-                        }
-                    })
-                    .catch((err) => console.warn('Core Profile refresh failed:', err));
-            });
-        }
-    }, [view, setLifeThemesCache]);
+        if (view === 'insights') reloadCoreProfile();
+    }, [view, reloadCoreProfile]);
 
     const clearUserData = () => {
         clearUserSettings();

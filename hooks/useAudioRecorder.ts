@@ -222,9 +222,12 @@ export function useAudioRecorder({
      */
     const startRecording = useCallback(async () => {
         try {
+            // 'default' (or empty) means the browser's own default: no deviceId constraint.
+            // Firefox and Safari have no device called 'default', so `exact` would fail there.
+            const exactId = selectedInputId && selectedInputId !== 'default' ? selectedInputId : '';
             let constraints: MediaStreamConstraints = {
                 audio: {
-                    deviceId: selectedInputId ? { exact: selectedInputId } : undefined,
+                    deviceId: exactId ? { exact: exactId } : undefined,
                     sampleRate: 24000,
                     echoCancellation: true,
                     noiseSuppression: true,
@@ -237,11 +240,11 @@ export function useAudioRecorder({
                 stream = await navigator.mediaDevices.getUserMedia(constraints);
             } catch (err: any) {
                 if (
-                    selectedInputId === 'default' &&
+                    exactId &&
                     (err.name === 'OverconstrainedError' || err.name === 'NotFoundError')
                 ) {
                     console.warn(
-                        'Requested default device ID failed, falling back to browser selection.'
+                        'Requested input device failed, falling back to browser selection.'
                     );
                     constraints = {
                         audio: {

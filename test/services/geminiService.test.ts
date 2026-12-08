@@ -203,10 +203,7 @@ describe('geminiService', () => {
             expect(firebaseConfig.processAIRequest).toHaveBeenCalledWith(
                 expect.objectContaining({
                     action: 'generateMemoryScape',
-                    entry: expect.objectContaining({
-                        transcription: 'A beautiful day at the beach',
-                        mood: 'joyful',
-                    }),
+                    entry: { title: 'Beach Day', summary: undefined, mood: 'joyful' },
                 })
             );
 
@@ -284,10 +281,9 @@ describe('geminiService', () => {
             const sent = vi.mocked(firebaseConfig.processAIRequest).mock.calls[0][0] as any;
             expect(sent).toEqual({
                 action: 'generateMemoryScape',
-                entry: mockEntry,
+                entry: { title: 'Beach Day', summary: undefined, mood: 'joyful' },
                 identityImage: undefined,
                 styleOptions: { medium: 'oil painting' },
-                userId: 'test-user-123',
             });
         });
 
@@ -405,6 +401,25 @@ describe('geminiService', () => {
             );
             expect(sent).not.toHaveProperty('systemInstruction');
             expect(sent).not.toHaveProperty('audioData');
+        });
+    });
+
+    describe('timeouts', () => {
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('waits past 90 s for a model call and fails with a plain message at 540 s', async () => {
+            vi.useFakeTimers();
+            vi.mocked(firebaseConfig.processAIRequest).mockReturnValue(new Promise(() => {}));
+            let outcome: unknown = 'pending';
+            mentorChat([], 'hi').catch((e) => (outcome = e));
+
+            await vi.advanceTimersByTimeAsync(300000);
+            expect(outcome).toBe('pending');
+
+            await vi.advanceTimersByTimeAsync(240000);
+            expect((outcome as Error).message).toMatch(/taking too long/);
         });
     });
 });

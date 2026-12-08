@@ -14,13 +14,13 @@ import {
 } from '../types';
 import { getProfilePhoto } from './dbService';
 import { blobToBase64 } from './audioUtils';
-import { processAIRequest, auth } from './firebaseConfig';
+import { processAIRequest } from './firebaseConfig';
 import { HttpsCallableResult } from 'firebase/functions';
 import { isUsageLimitError } from './usageLimitMessage';
 
-// Wait as long as the function may run (540 s). Giving up sooner leaves the server call
+// Every action that runs a model waits as long as the function may run (540 s). Giving up sooner leaves the server call
 // running and counted against the daily cap, and Try again would pay for a second one.
-const ANALYSIS_TIMEOUT_MS = 540000;
+const AI_CALL_TIMEOUT_MS = 540000;
 
 // Helper to call Cloud Function and handle errors.
 export const callCloudFunction = async <T>(
@@ -33,7 +33,12 @@ export const callCloudFunction = async <T>(
         // Create a timeout promise
         const timeout = new Promise<never>((_, reject) => {
             timer = setTimeout(
-                () => reject(new Error('Request timed out - Cloud Function may not be deployed')),
+                () =>
+                    reject(
+                        new Error(
+                            'This is taking too long. Check your connection and try again in a moment.'
+                        )
+                    ),
                 timeoutMs
             );
         });
@@ -69,7 +74,11 @@ export const mentorChat = async (
     message: string
 ): Promise<string> => {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    return await callCloudFunction<string>('mentorChat', { history, message, timeZone }, 60000);
+    return await callCloudFunction<string>(
+        'mentorChat',
+        { history, message, timeZone },
+        AI_CALL_TIMEOUT_MS
+    );
 };
 
 /**
@@ -81,7 +90,7 @@ export const analyzeEntry = async (text: string, promptContext?: string): Promis
         return await callCloudFunction<AiResponse>(
             'analyzeEntry',
             { input: text, isAudio: false, promptContext: promptContext || '' },
-            ANALYSIS_TIMEOUT_MS
+            AI_CALL_TIMEOUT_MS
         );
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error';
@@ -115,7 +124,7 @@ export const analyzeTranscript = async (
         return await callCloudFunction<TranscriptAnalysis>(
             'analyzeTranscript',
             { transcription, promptContext: promptContext || '' },
-            ANALYSIS_TIMEOUT_MS
+            AI_CALL_TIMEOUT_MS
         );
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error';
@@ -133,7 +142,7 @@ export const getBiographerAnalysis = async (
     return callCloudFunction<BiographerResponse>(
         'biographerAnalysis',
         { entries: entries as unknown as Record<string, unknown>[] },
-        90000
+        AI_CALL_TIMEOUT_MS
     );
 };
 
@@ -158,13 +167,13 @@ export const generateMemoryScape = async (
     const result = await callCloudFunction<Base64Data>(
         'generateMemoryScape',
         {
-            entry: entry as unknown as Record<string, unknown>,
+            // The server reads only these three fields for the prompt
+            entry: { title: entry.title, summary: entry.summary, mood: entry.mood },
             identityImage: identityImage as unknown as Record<string, unknown>,
             styleOptions: styleOptions as unknown as Record<string, unknown>,
-            userId: auth.currentUser?.uid || '',
         },
-        90000
-    ); // 90s timeout for image generation (longer for creative model)
+        AI_CALL_TIMEOUT_MS
+    );
 
     const byteCharacters = atob(result.data);
     const byteNumbers = new Array(byteCharacters.length);
@@ -202,7 +211,7 @@ export const extractLifeThemes = async (entries: JournalEntry[]): Promise<LifeTh
     const result = await callCloudFunction<Partial<LifeThemes>>(
         'extractLifeThemes',
         { entries: entrySummaries as unknown as Record<string, unknown>[] },
-        90000
+        AI_CALL_TIMEOUT_MS
     );
     return {
         themes: result.themes || [],
@@ -225,7 +234,7 @@ export const semanticSearch = async (
             query,
             entries: entries as unknown as Record<string, unknown>[],
         },
-        30000
+        AI_CALL_TIMEOUT_MS
     );
     return result.matchingIds || [];
 };
@@ -256,8 +265,8 @@ export const refreshCoreProfile = async (entries: JournalEntry[]): Promise<CoreP
             {
                 entries: entrySummaries as unknown as Record<string, unknown>[],
             },
-            120000
-        ); // 2 minute timeout
+            AI_CALL_TIMEOUT_MS
+        );
 
         return result;
     } catch (error) {
@@ -312,8 +321,8 @@ export const analyzeWritingStyle = async (
             {
                 entries: entrySamples as unknown as Record<string, unknown>[],
             },
-            60000
-        ); // 60s timeout
+            AI_CALL_TIMEOUT_MS
+        );
 
         return result;
     } catch (error) {
