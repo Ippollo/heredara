@@ -187,6 +187,8 @@ Legacy portal access logs (`legacy_access_logs`, which hold visitor IPs) carry t
 `expireAt` field, 90 days after the write. Create a second TTL policy on the collection
 group `legacy_access_logs`, field `expireAt`, to delete them
 (`gcloud firestore fields ttls update expireAt --collection-group=legacy_access_logs --enable-ttl`).
+Logs written before `expireAt` existed have none; `functions/scripts/backfillAccessLogExpiry.ts`
+gives them one (dry run by default, `--apply` to write).
 
 ## 10. Optional: a custom domain and auth email branding
 
