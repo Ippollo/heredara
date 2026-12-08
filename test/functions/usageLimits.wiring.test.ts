@@ -283,7 +283,7 @@ describe('processAIRequest counts every action before its handler', () => {
         handlers.handleSemanticSearch.mockRejectedValue(new Error('model timeout'));
         await expect(call(req('semanticSearch'))).rejects.toMatchObject({
             code: 'internal',
-            message: 'Failed to process request: model timeout',
+            message: 'Something went wrong. Please try again.',
         });
         expect(limiter.refundUsage).toHaveBeenCalledWith(ticket('search'));
     });
@@ -301,7 +301,7 @@ describe('processAIRequest counts every action before its handler', () => {
     it.each(['noSuchAction', 'toString', 'constructor', '__proto__'])(
         'refuses the unknown action %s without counting it',
         async (action) => {
-            await expect(call(req(action))).rejects.toMatchObject({ code: 'internal' });
+            await expect(call(req(action))).rejects.toMatchObject({ code: 'invalid-argument' });
             expect(limiter.consumeUsage).not.toHaveBeenCalled();
         }
     );

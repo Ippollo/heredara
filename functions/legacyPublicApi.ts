@@ -216,24 +216,12 @@ async function getVerifiedUid(authorization: string | undefined): Promise<string
 }
 
 /**
- * Whether a linked-account doc still points at a live portal: the owner's config
- * must still have this recipient, with this accessKey, enabled, and with the same
- * legacy key the link was created with. This is what makes disabling a portal, or
- * changing its key, revoke access for accounts linked to it.
- */
-async function isLinkStillValid(
-    accessKey: string,
-    linkData: FirebaseFirestore.DocumentData
-): Promise<boolean> {
-    return !!(await getLivePortalForLink(accessKey, linkData));
-}
-
-/**
  * The live portal a linked-account doc points at, or null if the owner has since
- * disabled or removed that recipient or changed its legacy key (see
- * isLinkStillValid). A link with no key fingerprint (created before fingerprints
- * existed) can't show which key it was made with, so it is refused too; the
- * recipient re-enters the key once and the `link` action replaces it.
+ * disabled or removed that recipient or changed its legacy key. That is what makes
+ * disabling a portal, or changing its key, revoke access for accounts linked to it.
+ * A link with no key fingerprint (created before fingerprints existed) can't show
+ * which key it was made with, so it is refused too; the recipient re-enters the key
+ * once and the `link` action replaces it.
  */
 async function getLivePortalForLink(
     accessKey: string,
@@ -879,10 +867,14 @@ export const legacyPortalApi = onRequest(
                         .get();
 
                     const linkData = linkDoc.exists ? linkDoc.data()! : null;
-                    const hasAccess = !!linkData && (await isLinkStillValid(accessKey, linkData));
+                    // One live lookup serves both the validity check and the details below.
+                    const livePortal = linkData
+                        ? await getLivePortalForLink(accessKey, linkData)
+                        : null;
+                    const hasAccess = !!linkData && !!livePortal;
                     // Like the other linked-account actions: signed-in callers only.
                     await logAccess(accessKey, caller, 'checkAccess', hasAccess);
-                    if (!linkData || !hasAccess) {
+                    if (!linkData || !livePortal) {
                         res.json({
                             success: true,
                             data: { hasAccess: false },
@@ -890,14 +882,17 @@ export const legacyPortalApi = onRequest(
                         return;
                     }
 
+                    // The owner's current values; the link doc holds a snapshot from when
+                    // the recipient linked, used only if a live value is missing.
                     res.json({
                         success: true,
                         data: {
                             hasAccess: true,
                             ownerUid: linkData.ownerUid,
-                            authorName: linkData.authorName,
-                            recipientName: linkData.recipientName,
-                            dedicationMessage: linkData.dedicationMessage,
+                            authorName: livePortal.authorName ?? linkData.authorName,
+                            recipientName: livePortal.recipient?.name ?? linkData.recipientName,
+                            dedicationMessage:
+                                livePortal.config?.dedicationMessage ?? linkData.dedicationMessage,
                         },
                     });
                     return;

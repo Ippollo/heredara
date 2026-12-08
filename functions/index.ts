@@ -88,7 +88,7 @@ async function runAction(action: string, data: any, request: CallableRequest) {
         case 'analyzeWritingStyle':
             return await handleAnalyzeWritingStyle(data);
         default:
-            throw new Error(`Unknown action: ${action}`);
+            throw new HttpsError('invalid-argument', 'Unknown action.');
     }
 }
 
@@ -98,7 +98,7 @@ async function runUncountedAction(action: string, uid: string) {
         case 'getUsage':
             return { success: true, data: await getUsageSummary(uid) };
         default:
-            throw new Error(`Unknown action: ${action}`);
+            throw new HttpsError('invalid-argument', 'Unknown action.');
     }
 }
 
@@ -149,14 +149,18 @@ export const processAIRequest = onCall(
         }
 
         try {
-            const { action, ...data } = request.data;
+            const raw: unknown = request.data;
+            if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+                throw new HttpsError('invalid-argument', 'The request must be an object.');
+            }
+            const { action, ...data } = raw as Record<string, unknown>;
 
-            if (!action) {
-                throw new Error('Action is required');
+            if (typeof action !== 'string' || !action.trim()) {
+                throw new HttpsError('invalid-argument', 'An action is required.');
             }
 
-            logger.info(`Processing AI request. Action: "${action}", Type: ${typeof action}`);
             const cleanAction = action.trim();
+            logger.info(`Processing AI request. Action: "${cleanAction.slice(0, 64)}"`);
 
             // getUsage calls no model and is not counted.
             if (UNCOUNTED_ACTIONS.has(cleanAction)) {
@@ -167,7 +171,7 @@ export const processAIRequest = onCall(
             // (src/usageLimits.ts). An action with no group is refused here, uncounted.
             const group = groupForAction(cleanAction);
             if (!group) {
-                throw new Error(`Unknown action: ${action}`);
+                throw new HttpsError('invalid-argument', 'Unknown action.');
             }
             const uid = request.auth.uid;
             const ticket = await consumeUsage(uid, group);
@@ -184,7 +188,9 @@ export const processAIRequest = onCall(
             logger.error('Error processing request:', error);
             // Keep the code of errors a handler chose on purpose (e.g. failed-precondition).
             if (error instanceof HttpsError) throw error;
-            throw new HttpsError('internal', `Failed to process request: ${error.message}`);
+            // Anything else is ours: the full error is in the log above; the client gets
+            // a fixed message, never internal error text.
+            throw new HttpsError('internal', 'Something went wrong. Please try again.');
         }
     }
 );

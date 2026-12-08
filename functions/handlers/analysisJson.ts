@@ -135,3 +135,83 @@ export function normalizeAnalysis(raw: unknown): AnalysisPayload {
 export function readTranscription(raw: unknown): string {
     return isRecord(raw) ? cleanString(raw.transcription) : '';
 }
+
+// ---- Multi-entry analyses (biographer, life themes, semantic search) ----
+
+const PILLAR_STATUSES = ['empty', 'partial', 'strong'] as const;
+export type NormalizedPillarStatus = (typeof PILLAR_STATUSES)[number];
+
+function recordList(value: unknown): Record<string, unknown>[] {
+    return Array.isArray(value) ? value.filter(isRecord) : [];
+}
+
+export interface BiographerPayload {
+    pillars: { id: string; status: NormalizedPillarStatus }[];
+    prompts: { text: string; pillarId?: string; rationale?: string }[];
+}
+
+/** Checks the biographer reply: arrays default to [], unknown statuses become 'empty'. */
+export function normalizeBiographer(raw: unknown): BiographerPayload {
+    if (!isRecord(raw)) throw new Error('AI analysis was not a JSON object');
+    const pillars: BiographerPayload['pillars'] = [];
+    for (const p of recordList(raw.pillars)) {
+        const id = cleanString(p.id);
+        if (!id) continue;
+        const status = PILLAR_STATUSES.find((s) => s === p.status) ?? 'empty';
+        pillars.push({ id, status });
+    }
+    const prompts: BiographerPayload['prompts'] = [];
+    for (const p of recordList(raw.prompts)) {
+        const text = cleanString(p.text);
+        if (!text) continue;
+        prompts.push({
+            text,
+            pillarId: cleanString(p.pillarId) || undefined,
+            rationale: cleanString(p.rationale) || undefined,
+        });
+    }
+    return { pillars, prompts };
+}
+
+export interface LifeThemesPayload {
+    themes: { topic: string; context: string }[];
+    connections: { entryA: string; entryB: string; insight: string }[];
+    values: { value: string; strength: number; evidence?: string }[];
+    sentimentTrend: string | null;
+}
+
+/** Checks the life-themes reply: arrays default to [], bad items are dropped. */
+export function normalizeLifeThemes(raw: unknown): LifeThemesPayload {
+    if (!isRecord(raw)) throw new Error('AI analysis was not a JSON object');
+    const themes = recordList(raw.themes)
+        .map((t) => ({ topic: cleanString(t.topic), context: cleanString(t.context) }))
+        .filter((t) => t.topic);
+    const connections = recordList(raw.connections)
+        .map((c) => ({
+            entryA: cleanString(c.entryA),
+            entryB: cleanString(c.entryB),
+            insight: cleanString(c.insight),
+        }))
+        .filter((c) => c.insight);
+    const values: LifeThemesPayload['values'] = [];
+    for (const v of recordList(raw.values)) {
+        const value = cleanString(v.value);
+        if (!value) continue;
+        const n = typeof v.strength === 'number' ? v.strength : Number(v.strength);
+        const strength = Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : 0;
+        values.push({ value, strength, evidence: cleanString(v.evidence) || undefined });
+    }
+    return {
+        themes,
+        connections,
+        values,
+        sentimentTrend: cleanString(raw.sentimentTrend) || null,
+    };
+}
+
+/** The matching ids of a search reply: strings only, deduplicated, [] if absent. */
+export function normalizeMatchingIds(raw: unknown): string[] {
+    if (!isRecord(raw)) throw new Error('AI analysis was not a JSON object');
+    const ids = Array.isArray(raw.matchingIds) ? raw.matchingIds : [];
+    return [...new Set(ids.filter((id): id is string => typeof id === 'string' && id !== ''))];
+}

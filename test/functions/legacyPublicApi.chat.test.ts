@@ -517,6 +517,40 @@ describe('checkAccess logging', () => {
     });
 });
 
+describe('checkAccess details', () => {
+    const checkAccess = () =>
+        call({ action: 'checkAccess', accessKey: ACCESS_KEY }, bearer(GOOD_TOKEN));
+
+    it("returns the owner's current names and dedication, not the link snapshot", async () => {
+        seed();
+        const link = docs.get(`legacyAccessLinks/${RECIPIENT_UID}_${ACCESS_KEY}`);
+        docs.set(`legacyAccessLinks/${RECIPIENT_UID}_${ACCESS_KEY}`, {
+            ...link,
+            authorName: 'Old Author',
+            recipientName: 'Old Name',
+            dedicationMessage: 'Old words',
+        });
+        const res = await checkAccess();
+        expect(res.body.data).toEqual({
+            hasAccess: true,
+            ownerUid: OWNER,
+            authorName: 'Grandma Rose',
+            recipientName: 'Sam',
+            dedicationMessage: 'For you',
+        });
+    });
+
+    it('falls back to the link values for a live value that is missing', async () => {
+        seed();
+        const owner = docs.get(`users/${OWNER}`);
+        delete owner.legacyConfig.dedicationMessage;
+        const key = `legacyAccessLinks/${RECIPIENT_UID}_${ACCESS_KEY}`;
+        docs.set(key, { ...docs.get(key), dedicationMessage: 'Snapshot words' });
+        const res = await checkAccess();
+        expect(res.body.data.dedicationMessage).toBe('Snapshot words');
+    });
+});
+
 describe('linked-account actions sharing the same authorization', () => {
     it('entriesForLinkedUser returns entries for a linked user', async () => {
         const res = await call(
