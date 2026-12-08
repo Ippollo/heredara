@@ -6,7 +6,7 @@
  * "New session", so leaving the Mentor view does not lose it.
  */
 
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { auth } from '../services/firebaseConfig';
 import { getUsageLimitMessage } from '../services/usageLimitMessage';
 import { loadMentorChat, saveMentorChat, clearMentorChat } from '../services/unsavedWork';
@@ -18,6 +18,11 @@ export interface ChatMessage {
     isStreaming?: boolean;
 }
 
+const newId = (prefix = '') => `${prefix}${crypto.randomUUID()}`;
+
+/** Error bubbles get an id starting with 'err-' so they can be told apart and kept out of history. */
+export const isErrorMessage = (m: { id: string }) => m.id.startsWith('err-');
+
 interface UseMentorChatOptions {
     authorName?: string;
 }
@@ -25,6 +30,7 @@ interface UseMentorChatOptions {
 export function useMentorChat({ authorName }: UseMentorChatOptions) {
     const [messages, setMessages] = useState<ChatMessage[]>([]);
     const [isTyping, setIsTyping] = useState(false);
+    const inFlightRef = useRef(false);
 
     /**
      * Initialize chat with greeting message
@@ -53,7 +59,7 @@ export function useMentorChat({ authorName }: UseMentorChatOptions) {
     useEffect(() => {
         if (messages.length === 0) return;
         const uid = auth.currentUser?.uid;
-        const stored = messages.filter((m) => m.id !== 'err' && !m.isStreaming);
+        const stored = messages.filter((m) => !isErrorMessage(m) && !m.isStreaming);
         if (stored.every((m) => m.id === 'intro')) clearMentorChat(uid);
         else saveMentorChat(uid, stored);
     }, [messages]);
@@ -63,24 +69,23 @@ export function useMentorChat({ authorName }: UseMentorChatOptions) {
      */
     const sendMessage = useCallback(
         async (inputText: string) => {
-            if (!inputText.trim()) return;
-
-            console.time('⏱️ [Mentor] Total Response Time');
+            if (!inputText.trim() || inFlightRef.current) return;
+            inFlightRef.current = true;
 
             const userMsg: ChatMessage = {
-                id: Date.now().toString(),
+                id: newId(),
                 role: 'user',
                 text: inputText,
             };
             setMessages((prev) => [...prev, userMsg]);
             setIsTyping(true);
-            const botMsgId = (Date.now() + 1).toString();
+            const botMsgId = newId();
 
             try {
                 // Prepare conversation history
                 // handleMentorChat expects { role, text } and builds the parts itself.
                 const history = messages
-                    .filter((m) => m.id !== 'intro' && m.id !== 'err')
+                    .filter((m) => m.id !== 'intro' && !isErrorMessage(m))
                     .map((m) => ({ role: m.role, text: m.text }));
 
                 // Placeholder shows the typing indicator until the reply lands.
@@ -98,8 +103,6 @@ export function useMentorChat({ authorName }: UseMentorChatOptions) {
                         m.id === botMsgId ? { ...m, text: replyText, isStreaming: false } : m
                     )
                 );
-
-                console.timeEnd('⏱️ [Mentor] Total Response Time');
             } catch (err) {
                 console.error('[Mentor] Chat error:', err);
                 setMessages((prev) => {
@@ -107,7 +110,7 @@ export function useMentorChat({ authorName }: UseMentorChatOptions) {
                     return [
                         ...filtered,
                         {
-                            id: 'err',
+                            id: newId('err-'),
                             role: 'model',
                             text:
                                 getUsageLimitMessage(err) ??
@@ -116,6 +119,7 @@ export function useMentorChat({ authorName }: UseMentorChatOptions) {
                     ];
                 });
             } finally {
+                inFlightRef.current = false;
                 setIsTyping(false);
             }
         },
@@ -127,7 +131,7 @@ export function useMentorChat({ authorName }: UseMentorChatOptions) {
      */
     const getTranscript = useCallback(() => {
         return messages
-            .filter((m) => m.id !== 'intro' && m.id !== 'err')
+            .filter((m) => m.id !== 'intro' && !isErrorMessage(m))
             .map((m) => `${m.role === 'user' ? 'Me' : 'Mentor'}: ${m.text}`)
             .join('\n\n');
     }, [messages]);

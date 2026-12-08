@@ -98,8 +98,15 @@ const GalleryView: React.FC<{
     );
     // Entries whose image is queued or being fetched (shown as placeholders)
     const [pendingIds, setPendingIds] = useState<Set<string>>(new Set());
-    const hasLoadedRef = useRef(false);
     const mountedRef = useRef(true);
+    // Local record of the grid, shared across effect runs: id -> url of what is shown
+    const loadedRef = useRef<Map<string, string>>(new Map(cachedImages ?? []));
+    // id -> which image kinds were tried; an entry is retried only if its kinds change
+    const attemptedRef = useRef<Map<string, string>>(new Map());
+    // Ids queued or being fetched by a run that has not finished
+    const inFlightRef = useRef<Set<string>>(new Set());
+    // Ids handed to the session cache; if the context later drops one, its image changed
+    const syncedRef = useRef<Set<string>>(new Set(cachedImages?.keys() ?? []));
 
     useEffect(() => {
         mountedRef.current = true;
@@ -109,26 +116,58 @@ const GalleryView: React.FC<{
     }, []);
 
     useEffect(() => {
-        // Skip if already loaded from cache or loading has started
-        if (hasLoadedRef.current) return;
+        const loaded = loadedRef.current;
+
+        // Drop entries that were deleted from the grid.
+        const entryIds = new Set(entries.map((e) => e.id));
+        let removed = false;
+        for (const id of [...loaded.keys()]) {
+            if (!entryIds.has(id)) {
+                loaded.delete(id);
+                syncedRef.current.delete(id);
+                removed = true;
+            }
+        }
+        for (const id of [...attemptedRef.current.keys()]) {
+            if (!entryIds.has(id)) attemptedRef.current.delete(id);
+        }
+        // The journal context drops an entry from the session cache when its image
+        // changes; an id we synced that is gone from the cache must be loaded again.
+        let stale = false;
+        if (cachedImages) {
+            for (const id of [...syncedRef.current]) {
+                if (!cachedImages.has(id)) {
+                    syncedRef.current.delete(id);
+                    if (loaded.delete(id)) stale = true;
+                    attemptedRef.current.delete(id);
+                }
+            }
+        }
+        if (removed || stale) setLoadedImages(new Map(loaded));
+
         if (entries.length === 0) {
             setIsLoading(false);
             return;
         }
-        hasLoadedRef.current = true;
 
         // `entries` arrives newest first. Entries whose flags say "no image" are not read.
-        // With a session cache, only entries it does not hold are loaded (the journal
-        // context drops an entry from the cache when its image or the entry changes).
-        const imageMap = new Map<string, string>(cachedImages ?? []);
+        // Only entries not shown, not already tried and not in flight are loaded.
+        const imageMap = loaded;
         const queue = entries
             .map((entry) => ({ entry, kinds: galleryKindsToTry(entry) }))
-            .filter((item) => item.kinds.length > 0 && !imageMap.has(item.entry.id));
-        setPendingIds(new Set(queue.map((item) => item.entry.id)));
-        if (cachedImages && queue.length === 0) {
-            setIsLoading(false);
+            .filter(
+                (item) =>
+                    item.kinds.length > 0 &&
+                    !imageMap.has(item.entry.id) &&
+                    !inFlightRef.current.has(item.entry.id) &&
+                    attemptedRef.current.get(item.entry.id) !== item.kinds.join()
+            );
+        if (queue.length === 0) {
+            if (inFlightRef.current.size === 0) setIsLoading(false);
             return;
         }
+        for (const item of queue) inFlightRef.current.add(item.entry.id);
+        setPendingIds((prev) => new Set([...prev, ...queue.map((item) => item.entry.id)]));
 
         // Full-size images downloaded for entries that have no thumbnail yet
         const backfill: { id: string; kind: GalleryImageKind; blob: Blob }[] = [];
@@ -165,6 +204,8 @@ const GalleryView: React.FC<{
                     return;
                 }
             } finally {
+                attemptedRef.current.set(entry.id, kinds.join());
+                inFlightRef.current.delete(entry.id);
                 // A failed or missing image just drops its placeholder
                 if (mountedRef.current) {
                     setPendingIds((prev) => {
@@ -187,7 +228,8 @@ const GalleryView: React.FC<{
 
             // Update parent cache for session persistence, only once everything has been tried
             if (onCacheUpdate) {
-                onCacheUpdate(imageMap);
+                onCacheUpdate(new Map(imageMap));
+                syncedRef.current = new Set(imageMap.keys());
             }
 
             setIsLoading(false);
@@ -210,9 +252,7 @@ const GalleryView: React.FC<{
         };
 
         preloadImages();
-        // cachedImages is read once, on the first run; later changes must not reload.
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [entries, onCacheUpdate]);
+    }, [entries, cachedImages, onCacheUpdate]);
 
     // Loading state - ornate gilded frame with shimmer
     if (isLoading && loadedImages.size === 0) {
