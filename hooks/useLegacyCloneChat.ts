@@ -4,8 +4,10 @@
  * Manages message state and communicates with the public legacy API.
  */
 
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { sendLegacyChatMessage } from '../services/legacyService';
+
+const newId = () => crypto.randomUUID();
 
 export interface CloneChatMessage {
     id: string;
@@ -36,6 +38,7 @@ export function useLegacyCloneChat({
     const [messages, setMessages] = useState<CloneChatMessage[]>([]);
     const [isTyping, setIsTyping] = useState(false);
     const [error, setError] = useState<ChatError | null>(null);
+    const inFlightRef = useRef(false);
 
     /**
      * Initialize chat with greeting
@@ -56,7 +59,8 @@ export function useLegacyCloneChat({
      */
     const sendMessage = useCallback(
         async (inputText: string, isRetry: boolean = false) => {
-            if (!inputText.trim()) return;
+            if (!inputText.trim() || inFlightRef.current) return;
+            inFlightRef.current = true;
 
             // Clear existing error state
             setError(null);
@@ -69,7 +73,7 @@ export function useLegacyCloneChat({
             // Add user message (unless retrying - message already exists)
             if (!isRetry) {
                 const userMsg: CloneChatMessage = {
-                    id: Date.now().toString(),
+                    id: newId(),
                     role: 'user',
                     text: inputText,
                 };
@@ -77,7 +81,7 @@ export function useLegacyCloneChat({
             }
             setIsTyping(true);
 
-            const botMsgId = (Date.now() + 1).toString();
+            const botMsgId = newId();
 
             try {
                 // Prepare history (exclude intro and error messages)
@@ -123,6 +127,7 @@ export function useLegacyCloneChat({
                     },
                 ]);
             } finally {
+                inFlightRef.current = false;
                 setIsTyping(false);
             }
         },

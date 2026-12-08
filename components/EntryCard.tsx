@@ -84,6 +84,7 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
         const [confirmImageDelete, setConfirmImageDelete] = useState(false);
         const [medium, setMedium] = useState<MemoryScapeMedium>(loadLastMedium);
         const audioRef = useRef<HTMLAudioElement | null>(null);
+        const audioUrlRef = useRef<string | null>(null);
         const [previousImageBlob, setPreviousImageBlob] = useState<Blob | null>(null);
 
         useEffect(() => {
@@ -109,6 +110,14 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
         }, [defaultExpanded]);
         useEffect(() => {
             // Preload audio duration - skip if already persisted on entry
+            let cancelled = false;
+            let preloadUrl: string | null = null;
+            const releasePreload = () => {
+                if (preloadUrl) {
+                    URL.revokeObjectURL(preloadUrl);
+                    preloadUrl = null;
+                }
+            };
             const loadAudioDuration = async () => {
                 // If duration is already stored, use it directly (no fetch needed)
                 if (entry.duration && entry.duration > 0) {
@@ -118,31 +127,50 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
                 try {
                     let blob = entry.audioBlob;
                     if (!blob) blob = await getEntryAudio(entry.id);
-                    if (blob) {
-                        const url = URL.createObjectURL(blob);
-                        const audio = new Audio(url);
+                    if (blob && !cancelled) {
+                        preloadUrl = URL.createObjectURL(blob);
+                        const audio = new Audio(preloadUrl);
                         audio.addEventListener('loadedmetadata', () => {
-                            if (audio.duration !== Infinity && !isNaN(audio.duration)) {
+                            if (
+                                !cancelled &&
+                                audio.duration !== Infinity &&
+                                !isNaN(audio.duration)
+                            ) {
                                 setAudioDuration(audio.duration);
                             }
-                            URL.revokeObjectURL(url);
+                            releasePreload();
                         });
+                        audio.addEventListener('error', releasePreload);
                     }
                 } catch (e) {
-                    console.error('Failed to preload audio duration:', e);
+                    if (!cancelled) console.error('Failed to preload audio duration:', e);
                 }
             };
             loadAudioDuration();
             // Note: Image URL lifecycle is now managed by useImageCache - no manual revocation needed
             return () => {
+                cancelled = true;
+                releasePreload();
+            };
+            // Mount-only audio-duration preload; re-running on entry changes would refetch the audio.
+            // eslint-disable-next-line react-hooks/exhaustive-deps
+        }, []);
+
+        // Release the playback audio and its object URL on unmount or when the entry's audio changes.
+        useEffect(() => {
+            return () => {
                 if (audioRef.current) {
                     audioRef.current.pause();
                     audioRef.current = null;
                 }
+                if (audioUrlRef.current) {
+                    URL.revokeObjectURL(audioUrlRef.current);
+                    audioUrlRef.current = null;
+                }
+                setIsPlaying(false);
+                setCurrentTime(0);
             };
-            // Mount-only audio-duration preload and unmount cleanup; re-running on entry changes would refetch the audio.
-            // eslint-disable-next-line react-hooks/exhaustive-deps
-        }, []);
+        }, [entry.id, entry.audioBlob]);
 
         const loadImage = async (forceRefetch = false) => {
             setIsImageLoading(true);
@@ -285,6 +313,7 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
                     return;
                 }
                 const url = URL.createObjectURL(blob);
+                audioUrlRef.current = url;
                 const audio = new Audio(url);
                 audioRef.current = audio;
                 audio.addEventListener('loadedmetadata', () => {

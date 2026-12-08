@@ -267,3 +267,26 @@ describe('Gallery thumbnails', () => {
         warn.mockRestore();
     });
 });
+
+describe('Gallery follows entry changes', () => {
+    it('loads only new entries and drops deleted ones while open', async () => {
+        const a = makeEntry('a', 3, snapOnly);
+        const b = makeEntry('b', 2, snapOnly);
+        journal.state.entries = [a, b];
+        const { rerender } = render(<JournalView onBack={vi.fn()} />);
+        fireEvent.click(screen.getByRole('button', { name: /Gallery/ }));
+        await waitFor(() => expect(getEntryImage).toHaveBeenCalledTimes(2));
+        await act(async () => pending[key('a', 'snapshot')].resolve(blob()));
+        await act(async () => pending[key('b', 'snapshot')].resolve(blob()));
+        await waitFor(() => expect(screen.getAllByAltText('Memory')).toHaveLength(2));
+
+        journal.state.entries = [makeEntry('c', 4, snapOnly), a];
+        rerender(<JournalView onBack={vi.fn()} />);
+        await waitFor(() => expect(getEntryImage).toHaveBeenCalledTimes(3));
+        expect(getEntryImage).toHaveBeenLastCalledWith('c', 'snapshot');
+        await act(async () => pending[key('c', 'snapshot')].resolve(blob()));
+        await waitFor(() => expect(screen.getAllByAltText('Memory')).toHaveLength(2));
+        expect(screen.queryByText('Title b')).not.toBeInTheDocument();
+        expect(getEntryImage).toHaveBeenCalledTimes(3);
+    });
+});

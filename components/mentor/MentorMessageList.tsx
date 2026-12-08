@@ -4,7 +4,7 @@
 
 import React from 'react';
 import { User, Compass, Bookmark } from 'lucide-react';
-import { ChatMessage } from '../../hooks/useMentorChat';
+import { ChatMessage, isErrorMessage } from '../../hooks/useMentorChat';
 
 interface MentorMessageListProps {
     messages: ChatMessage[];
@@ -71,7 +71,7 @@ const MentorMessageList: React.FC<
                                         </span>
                                     </div>
                                     {/* Pin Button */}
-                                    {msg.id !== 'intro' && msg.id !== 'err' && (
+                                    {msg.id !== 'intro' && !isErrorMessage(msg) && (
                                         <button
                                             aria-label={
                                                 isPinned ? 'Insight pinned' : 'Pin this insight'

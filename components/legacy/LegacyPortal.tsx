@@ -78,6 +78,12 @@ const LegacyPortal: React.FC<LegacyPortalProps> = ({ accessKey }) => {
     const [dedicationMessage, setDedicationMessage] = useState('');
     const [entries, setEntries] = useState<LegacyEntry[]>([]);
 
+    // The chat needs a key or a signed-in user; without either, go back to key entry.
+    const needsKeyEntry = stage === 'clone' && !verifiedLegacyKey && !user;
+    useEffect(() => {
+        if (needsKeyEntry) setStage('key-entry');
+    }, [needsKeyEntry]);
+
     /**
      * Check if user already has linked access on mount
      */
@@ -431,8 +437,7 @@ const LegacyPortal: React.FC<LegacyPortalProps> = ({ accessKey }) => {
         // the chat request authenticate with their ID token and portal link instead.
         const keyForChat = verifiedLegacyKey || '';
         if (!keyForChat && !user) {
-            // Should not happen, but handle gracefully
-            setStage('key-entry');
+            // Should not happen; the effect above moves back to key entry
             return null;
         }
 
