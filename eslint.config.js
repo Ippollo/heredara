@@ -9,7 +9,7 @@ export default tseslint.config(
             'dist/**',
             'coverage/**',
             'node_modules/**',
-            // functions/ gets its own lint pass later
+            // functions/ has its own eslint.config.mjs and `npm run lint` (run from functions/)
             'functions/**',
             'docs/**',
             // not app source

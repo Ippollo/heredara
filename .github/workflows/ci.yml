@@ -56,11 +56,16 @@ jobs:
       - name: Lint (app)
         run: npm run lint
 
+      # Own flat config (functions/eslint.config.mjs); warnings fail this step.
+      - name: Lint (functions)
+        working-directory: functions
+        run: npm run lint
+
       # tsc --noEmit is enough here: functions/lib is not committed, and deploy
       # builds it (firebase.json predeploy).
       - name: Type check (functions)
         working-directory: functions
-        run: npx tsc --noEmit
+        run: npm run typecheck
 
       - name: Test
         run: npm run test -- --run
