@@ -55,6 +55,7 @@ npm run test -- test/services  # Run specific directory tests
 
 ```bash
 npm run typecheck              # Type-check the app with tsc --noEmit
+npm run lint                   # ESLint the app (in functions/: npm run lint, npm run typecheck)
 npm run format                 # Format all code with Prettier
 npm run format:check           # Check formatting without writing
 ```
