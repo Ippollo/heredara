@@ -72,6 +72,7 @@ const verifyIdToken = vi.fn();
 const generateContent = vi.fn();
 const consumePortalChatUsage = vi.fn();
 const refundUsage = vi.fn();
+const hasAiAccess = vi.fn();
 
 // functions/ has its own node_modules, so its bare imports resolve there. Mock the
 // files they resolve to (the packages' "import" export entries). firebase-admin 14
@@ -109,6 +110,9 @@ vi.mock('../../functions/src/config', () => ({
 vi.mock('../../functions/src/usageLimits', () => ({
     consumePortalChatUsage: (...args: unknown[]) => consumePortalChatUsage(...args),
     refundUsage: (...args: unknown[]) => refundUsage(...args),
+}));
+vi.mock('../../functions/src/aiAccess', () => ({
+    hasAiAccess: (...args: unknown[]) => hasAiAccess(...args),
 }));
 vi.mock('../../functions/aiService', () => ({
     getConfiguredGenAIClient: () => ({ models: { generateContent } }),
@@ -243,6 +247,8 @@ beforeEach(() => {
     consumePortalChatUsage.mockResolvedValue({ ok: true, ticket: TICKET });
     refundUsage.mockReset();
     refundUsage.mockResolvedValue(undefined);
+    hasAiAccess.mockReset();
+    hasAiAccess.mockResolvedValue(true);
 });
 
 describe('legacyPortalApi access logs', () => {
@@ -481,6 +487,46 @@ describe('legacyPortalApi chat — daily usage cap on the owner', () => {
         await call({ action: 'entries', accessKey: ACCESS_KEY, legacyKey: LEGACY_KEY });
         await call({ action: 'checkAccess', accessKey: ACCESS_KEY }, bearer(GOOD_TOKEN));
         expect(consumePortalChatUsage).not.toHaveBeenCalled();
+    });
+});
+
+describe('legacyPortalApi chat — AI allowlist on the owner', () => {
+    it('answers 403 for a waitlisted owner, without counting or calling the model', async () => {
+        hasAiAccess.mockResolvedValue(false);
+        for (const res of [
+            await chat({ legacyKey: LEGACY_KEY }),
+            await chat({}, bearer(GOOD_TOKEN)),
+        ]) {
+            expect(res.statusCode).toBe(403);
+            expect(res.body).toEqual({
+                success: false,
+                error: "Chat isn't available for this portal yet.",
+            });
+        }
+        expect(hasAiAccess).toHaveBeenCalledTimes(2);
+        expect(hasAiAccess).toHaveBeenNthCalledWith(1, OWNER);
+        expect(hasAiAccess).toHaveBeenNthCalledWith(2, OWNER);
+        expect(consumePortalChatUsage).not.toHaveBeenCalled();
+        expect(generateContent).not.toHaveBeenCalled();
+    });
+
+    it('checks the owner from the validated portal, never a body uid', async () => {
+        await chat({ legacyKey: LEGACY_KEY, uid: 'attacker', userId: 'attacker' });
+        expect(hasAiAccess).toHaveBeenCalledWith(OWNER);
+        expect(hasAiAccess).not.toHaveBeenCalledWith('attacker');
+    });
+
+    it('does not check access for requests refused before the model step', async () => {
+        await chat({ legacyKey: 'wrong' });
+        await chat({}, bearer(STRANGER_TOKEN));
+        expect(hasAiAccess).not.toHaveBeenCalled();
+    });
+
+    it('does not gate the routes that call no model', async () => {
+        hasAiAccess.mockResolvedValue(false);
+        const res = await call({ action: 'verify', accessKey: ACCESS_KEY, legacyKey: LEGACY_KEY });
+        expect(res.statusCode).toBe(200);
+        expect(hasAiAccess).not.toHaveBeenCalled();
     });
 });
 

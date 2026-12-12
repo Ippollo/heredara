@@ -132,7 +132,8 @@ export async function deleteAllUserData(uid: string): Promise<DeletionResult> {
         );
     }
 
-    // 2. Firestore documents and every subcollection under them.
+    // 2. Firestore documents and every subcollection under them (entries, aiUsage,
+    // mentorMemory, aiAccess, identityImages, ...).
     await db.recursiveDelete(db.collection('users').doc(uid));
     await db.recursiveDelete(db.collection('user_profiles').doc(uid));
 

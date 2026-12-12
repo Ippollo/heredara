@@ -54,6 +54,13 @@ vi.mock('../../functions/src/usageLimits', async (importOriginal) => ({
     refundUsage: vi.fn(async () => undefined),
     tryConsumeProfileRebuild: vi.fn(async () => ({ allowed: true })),
 }));
+// The AI allowlist (tested in aiAccess.test.ts and usageLimits.wiring.test.ts): everyone
+// has access here.
+vi.mock('../../functions/src/aiAccess', () => ({
+    assertAiAccess: vi.fn(async () => undefined),
+    hasAiAccess: vi.fn(async () => true),
+    getAiAccessStatus: vi.fn(async () => ({ allowed: true, enforced: true })),
+}));
 vi.mock('../../functions/aiService', () => ({ getConfiguredGenAIClient: () => ({}) }));
 vi.mock('../../functions/handlers/entryHandlers', () => ({
     ...entry,
