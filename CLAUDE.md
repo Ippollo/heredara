@@ -24,7 +24,9 @@ These rules stay in force:
   because `firebase deploy` uploads it as plain environment variables.
 - **Feature flags fail closed.** A flag that gates a paid or risky feature defaults to
   off, and the server enforces it as well as the UI. (The voice cloning and mentor voice
-  flags were removed with those features on 2026-11-15.)
+  flags were removed with those features on 2026-11-15.) The AI allowlist switch
+  `feature_ai_allowlist_enforced` defaults to on (enforced); only an explicit false
+  turns it off.
 - **Deploy from the repo root** with `npm run build` then `firebase deploy`. Never use
   `npm run deploy` inside `functions/`: it runs live prompt tests.
 
@@ -113,6 +115,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
     - Requires App Check token for security
     - Usage limits (`functions/src/usageLimits.ts`, design in `docs/ai-usage-limits.md`): each action maps to a group in `ACTION_GROUPS` and is checked and counted in one transaction on `users/{uid}/aiUsage` before its handler runs (refunded if it throws). Caps are per UTC day (images also monthly); the Remote Config JSON `ai_usage_limits` overrides them, and 0 turns a group off
     - At a cap the call fails with `resource-exhausted` (details: group, cap, period, `resetsAt`); a failed check refuses the call. `getUsage` returns counts and caps and is not counted. The `onEntryChange` rebuild skips silently at its `profileRebuild` cap
+    - AI is invite-only (`functions/src/aiAccess.ts`, `docs/ai-access.md`): only users with `users/{uid}/aiAccess/status` `granted: true` get any AI, while the Remote Config switch `feature_ai_allowlist_enforced` is on (default; anything but an explicit false, or a Remote Config failure, means on). A waitlisted metered call fails with `permission-denied` (details `{ reason: 'ai-waitlist' }`) before it is counted; `getUsage` and `getAiAccess` (`{ allowed, enforced }`, uncounted) stay open. `onEntryChange` skips memory and rebuild silently; portal chat answers 403 when the owner is waitlisted. Grant with `functions/scripts/grant-ai-access.ts`, and grant the owner and testers before deploying
     - Other functions: `legacyPortalApi` (public portal API, `legacyPublicApi.ts`), `onLegacyConfigChange` (keeps `legacyPortalIndex` in sync, `legacyPortalIndexSync.ts`), `onEntryChange` (background core-profile refresh, and the entry's Mentor memory embedding in `users/{uid}/mentorMemory`), and in `accountDeletion.ts`: `deleteAccount` (callable, see Account deletion below) and `cleanupUserData` (v1 Auth onDelete trigger; keep it v1)
 
 ### Key Data Flow Patterns
@@ -227,6 +230,9 @@ firebase functions:log -n 50   # View recent Cloud Function logs
   └── m-{YYYY-MM} doc: the monthly counts (image)
   └── cost map (server only, functions/src/usageCost.ts): cost.{feature}.{modelKey}.{metric} counters (calls, inputTokens, outputTokens, thinkingTokens, inputAudioTokens, images, ...) of what each model call used. Numbers only, no content. Read by functions/scripts/ai-cost-report.ts; the limit code ignores it
 
+/users/{userId}/aiAccess/status  (server only, functions/src/aiAccess.ts: the AI allowlist grant; clients can read, not write; written by functions/scripts/grant-ai-access.ts)
+  └── granted (boolean; only true counts), grantedAt, note (optional), revokedAt (set on revoke)
+
 /users/{userId}/mentorMemory/{entryId}  (server only, functions/handlers/mentorMemory.ts: Mentor recall of older entries)
   ├── embedding (256 numbers, not indexed), textHash, model, dims, updatedAt (no entry text)
   └── _state doc: when the backfill of existing entries last completed
@@ -248,7 +254,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
 
 ## Security and Privacy
 
-- **Firestore Security Rules:** Default deny-all; users can only access their own data (and can read but not write `aiUsage` and `mentorMemory`, which only the server writes)
+- **Firestore Security Rules:** Default deny-all; users can only access their own data (and can read but not write `aiUsage`, `mentorMemory` and `aiAccess`, which only the server writes)
 - **Storage Rules:** Users can only read and write their own media paths
 - **App Check:** ReCAPTCHA Enterprise protects Cloud Functions
 - **App Lock:** Optional 4-digit passcode that hides the app behind a lock screen; it does not encrypt data

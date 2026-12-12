@@ -31,6 +31,11 @@ const buildAndSaveCoreProfile = vi.hoisted(() => vi.fn());
 const firestoreData = vi.hoisted(() => ({ profile: undefined as any, entries: [] as any[] }));
 const order = vi.hoisted(() => [] as string[]);
 const usageContexts = vi.hoisted(() => [] as Array<{ uid: string; feature: string }>);
+// The AI allowlist (src/aiAccess.ts, tested on its own in aiAccess.test.ts).
+const access = vi.hoisted(() => ({ allowed: true, enforced: true }));
+const WAITLIST_MESSAGE = vi.hoisted(
+    () => "AI features are invite-only during the alpha. You're on the waitlist."
+);
 
 const { HttpsError } = vi.hoisted(() => {
     class HttpsError extends Error {
@@ -107,6 +112,16 @@ vi.mock('../../functions/src/usageCost', () => ({
         usageContexts.push(ctx);
         return fn();
     },
+}));
+vi.mock('../../functions/src/aiAccess', () => ({
+    hasAiAccess: vi.fn(async () => access.allowed),
+    assertAiAccess: vi.fn(async () => {
+        order.push('access');
+        if (!access.allowed) {
+            throw new HttpsError('permission-denied', WAITLIST_MESSAGE, { reason: 'ai-waitlist' });
+        }
+    }),
+    getAiAccessStatus: vi.fn(async () => ({ ...access })),
 }));
 vi.mock('../../functions/aiService', () => ({ getConfiguredGenAIClient: () => ({}) }));
 vi.mock('../../functions/handlers/entryHandlers', () => ({
@@ -203,13 +218,15 @@ beforeEach(() => {
     buildAndSaveCoreProfile.mockResolvedValue({ lifeThemes: [] });
     firestoreData.profile = undefined;
     firestoreData.entries = [];
+    access.allowed = true;
+    access.enforced = true;
 });
 
 // ---- Every action has a group ------------------------------------------------------------
 describe('every processAIRequest action has a usage group', () => {
     it('finds the routing switch', () => {
         expect(routedActions.length).toBeGreaterThanOrEqual(10);
-        expect(uncountedActions).toEqual(['getUsage']);
+        expect(uncountedActions.sort()).toEqual(['getAiAccess', 'getUsage']);
     });
 
     it.each(routedActions)('%s has a group', (action) => {
@@ -236,7 +253,11 @@ describe('processAIRequest counts every action before its handler', () => {
             expect(result).toEqual({ success: true, data: handler });
             expect(limiter.consumeUsage).toHaveBeenCalledTimes(1);
             expect(limiter.consumeUsage).toHaveBeenCalledWith('token-uid', ACTION_GROUPS[action]);
-            expect(order).toEqual([`count ${ACTION_GROUPS[action]}`, `handler ${handler}`]);
+            expect(order).toEqual([
+                'access',
+                `count ${ACTION_GROUPS[action]}`,
+                `handler ${handler}`,
+            ]);
             expect(limiter.refundUsage).not.toHaveBeenCalled();
         }
     );
@@ -314,7 +335,11 @@ describe('processAIRequest runs each handler in a cost context', () => {
         async (action, handler) => {
             await call(req(action, { uid: 'someone-else' }));
             expect(usageContexts).toEqual([{ uid: 'token-uid', feature: action }]);
-            expect(order).toEqual([`count ${ACTION_GROUPS[action]}`, `handler ${handler}`]);
+            expect(order).toEqual([
+                'access',
+                `count ${ACTION_GROUPS[action]}`,
+                `handler ${handler}`,
+            ]);
         }
     );
 
@@ -413,5 +438,111 @@ describe('onEntryChange profile rebuild cap', () => {
     it('never goes through the processAIRequest counter', async () => {
         await trigger(finishEvent());
         expect(limiter.consumeUsage).not.toHaveBeenCalled();
+    });
+});
+
+// ---- AI allowlist (src/aiAccess.ts) -------------------------------------------------------
+describe('processAIRequest AI allowlist', () => {
+    it.each(Object.entries(ACTION_HANDLER))(
+        'refuses %s for a waitlisted user without counting it or running %s',
+        async (action, handler) => {
+            access.allowed = false;
+            await expect(call(req(action))).rejects.toMatchObject({
+                code: 'permission-denied',
+                message: WAITLIST_MESSAGE,
+                details: { reason: 'ai-waitlist' },
+            });
+            expect(limiter.consumeUsage).not.toHaveBeenCalled();
+            expect(limiter.refundUsage).not.toHaveBeenCalled();
+            expect(handlers[handler]).not.toHaveBeenCalled();
+            expect(usageContexts).toEqual([]);
+            expect(order).toEqual(['access']);
+        }
+    );
+
+    it('checks the token uid, never one from the body', async () => {
+        const { assertAiAccess } = await import('../../functions/src/aiAccess');
+        await call(req('mentorChat', { uid: 'someone-else' }));
+        expect(assertAiAccess).toHaveBeenCalledWith('token-uid');
+    });
+
+    it('still lets a waitlisted user call getUsage', async () => {
+        access.allowed = false;
+        const result = await call(req('getUsage'));
+        expect(result).toEqual({ success: true, data: { day: '2026-12-15', groups: {} } });
+        expect(limiter.consumeUsage).not.toHaveBeenCalled();
+    });
+
+    it.each([
+        [false, true],
+        [true, true],
+        [true, false],
+    ])(
+        'getAiAccess returns { allowed: %s, enforced: %s } uncounted, for the token uid',
+        async (allowed, enforced) => {
+            access.allowed = allowed;
+            access.enforced = enforced;
+            const { getAiAccessStatus } = await import('../../functions/src/aiAccess');
+            const result = await call(req('getAiAccess', { uid: 'someone-else' }));
+            expect(result).toEqual({ success: true, data: { allowed, enforced } });
+            expect(getAiAccessStatus).toHaveBeenCalledWith('token-uid');
+            expect(limiter.consumeUsage).not.toHaveBeenCalled();
+            for (const fn of Object.values(handlers)) expect(fn).not.toHaveBeenCalled();
+        }
+    );
+
+    it('getAiAccess still requires a signed-in user', async () => {
+        await expect(
+            call({ app: {}, auth: undefined, data: { action: 'getAiAccess' } })
+        ).rejects.toMatchObject({ code: 'unauthenticated' });
+    });
+});
+
+describe('onEntryChange AI allowlist', () => {
+    const usable = (n: number) => ({
+        createdAt: n,
+        title: `Entry ${n}`,
+        transcription: 'A long enough entry about my father and the workshop behind the house.',
+        isProcessing: false,
+    });
+    const finishEvent = () => ({
+        params: { userId: 'u1', entryId: 'e1' },
+        data: {
+            before: { data: () => ({ ...usable(1), isProcessing: true }) },
+            after: { data: () => usable(1) },
+        },
+    });
+
+    beforeEach(() => {
+        firestoreData.entries = [usable(1), usable(2), usable(3)];
+    });
+
+    it('skips the Mentor memory sync and the profile rebuild silently for a waitlisted user', async () => {
+        access.allowed = false;
+        const { syncEntryMemory } = await import('../../functions/handlers/mentorMemory');
+        const { hasAiAccess } = await import('../../functions/src/aiAccess');
+        await expect(trigger(finishEvent())).resolves.toBeUndefined();
+        expect(hasAiAccess).toHaveBeenCalledWith('u1');
+        expect(syncEntryMemory).not.toHaveBeenCalled();
+        expect(limiter.tryConsumeProfileRebuild).not.toHaveBeenCalled();
+        expect(buildAndSaveCoreProfile).not.toHaveBeenCalled();
+        expect(usageContexts).toEqual([]);
+    });
+
+    it('runs both for an allowlisted user', async () => {
+        const { syncEntryMemory } = await import('../../functions/handlers/mentorMemory');
+        await trigger(finishEvent());
+        expect(syncEntryMemory).toHaveBeenCalledTimes(1);
+        expect(buildAndSaveCoreProfile).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not check access for a change the profile does not see', async () => {
+        const { hasAiAccess } = await import('../../functions/src/aiAccess');
+        const same = usable(1);
+        await trigger({
+            params: { userId: 'u1', entryId: 'e1' },
+            data: { before: { data: () => same }, after: { data: () => same } },
+        });
+        expect(hasAiAccess).not.toHaveBeenCalled();
     });
 });

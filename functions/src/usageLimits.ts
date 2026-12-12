@@ -85,8 +85,11 @@ export function groupForAction(action: string): UsageGroup | undefined {
         : undefined;
 }
 
-/** Actions that call no model and are not counted. */
-export const UNCOUNTED_ACTIONS: ReadonlySet<string> = new Set(['getUsage']);
+/**
+ * Actions that call no model and are not counted. They are open to every signed-in
+ * user, including those not on the AI allowlist (src/aiAccess.ts).
+ */
+export const UNCOUNTED_ACTIONS: ReadonlySet<string> = new Set(['getUsage', 'getAiAccess']);
 
 /** Words for the limit message: "You've reached today's limit for {label} ({cap})." */
 const GROUP_LABELS: Record<UsageGroup, string> = {

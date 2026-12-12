@@ -5,6 +5,8 @@ import { describe, it, expect } from 'vitest';
 import {
     getUsageLimitMessage,
     isUsageLimitError,
+    isAiWaitlistError,
+    AI_WAITLIST_MESSAGE,
     usageLimitMessageOr,
     formatResetTime,
     USAGE_UNAVAILABLE_MESSAGE,
@@ -130,6 +132,49 @@ describe('getUsageLimitMessage', () => {
     it("falls back to the server's own message when details are missing", () => {
         const error = functionsError('resource-exhausted', 'You have used it up.');
         expect(getUsageLimitMessage(error)).toBe('You have used it up.');
+    });
+});
+
+describe('AI waitlist error', () => {
+    const waitlist = () =>
+        functionsError(
+            'permission-denied',
+            "AI features are invite-only during the alpha. You're on the waitlist.",
+            { reason: 'ai-waitlist' }
+        );
+
+    it('is recognised directly and gets the waitlist message', () => {
+        expect(isAiWaitlistError(waitlist())).toBe(true);
+        expect(getUsageLimitMessage(waitlist())).toBe(AI_WAITLIST_MESSAGE);
+        expect(AI_WAITLIST_MESSAGE).toBe(
+            "AI features are invite-only during the alpha. You're on the waitlist. Your recordings are saved."
+        );
+        expect(isUsageLimitError(waitlist())).toBe(true);
+        expect(usageLimitMessageOr(waitlist(), 'fallback')).toBe(AI_WAITLIST_MESSAGE);
+    });
+
+    it('is recognised through .cause and with a bare permission-denied code', () => {
+        const wrapped = new Error('Entry analysis failed', { cause: waitlist() });
+        expect(isAiWaitlistError(wrapped)).toBe(true);
+        expect(getUsageLimitMessage(wrapped)).toBe(AI_WAITLIST_MESSAGE);
+        const bare = Object.assign(new Error('x'), {
+            code: 'permission-denied',
+            details: { reason: 'ai-waitlist' },
+        });
+        expect(isAiWaitlistError(bare)).toBe(true);
+    });
+
+    it('does not treat other permission-denied errors as the waitlist', () => {
+        for (const error of [
+            functionsError('permission-denied', 'Nope'),
+            functionsError('permission-denied', 'Nope', { reason: 'other' }),
+            functionsError('unauthenticated', 'x', { reason: 'ai-waitlist' }),
+            new Error('plain'),
+            null,
+        ]) {
+            expect(isAiWaitlistError(error)).toBe(false);
+            expect(getUsageLimitMessage(error)).toBeNull();
+        }
     });
 });
 

@@ -335,3 +335,13 @@ export interface UsageSummary {
 /** The signed-in user's AI usage today and this month, for Settings. */
 export const getUsage = async (): Promise<UsageSummary> =>
     callCloudFunction<UsageSummary>('getUsage', {}, 15000);
+
+/** What the `getAiAccess` action returns (calls no model and is not counted). */
+export interface AiAccess {
+    allowed: boolean;
+    enforced: boolean;
+}
+
+/** Whether the signed-in user is on the AI allowlist, and whether it is enforced. */
+export const getAiAccess = async (): Promise<AiAccess> =>
+    callCloudFunction<AiAccess>('getAiAccess', {}, 15000);

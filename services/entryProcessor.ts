@@ -9,7 +9,12 @@ import { v4 as uuidv4 } from 'uuid';
 import { AiResponse, JournalEntry, ProcessingStage } from '../types';
 import { saveEntry } from './dbService';
 import { recordEntryIdForBlob } from './recordingSessionStore';
-import { getUsageLimitMessage, USAGE_UNAVAILABLE_MESSAGE } from './usageLimitMessage';
+import {
+    AI_WAITLIST_BASE_MESSAGE,
+    getUsageLimitMessage,
+    isAiWaitlistError,
+    USAGE_UNAVAILABLE_MESSAGE,
+} from './usageLimitMessage';
 
 export interface ProcessEntryCallbacks {
     /** Set entries state (React state setter style) */
@@ -68,9 +73,14 @@ export const SAVE_FAILED_MESSAGE =
 /**
  * The text for a failed entry. At a usage cap it is the limit message (with the reset time)
  * and a note that the entry is kept; the entry is saved either way, only the AI step waits.
+ * A waitlist error gets the waitlist text the same way.
  * Any other failure, including a failed usage check, gets the plain fallback.
  */
 export function failureMessage(error: unknown, fallback: string, hasTranscript = false): string {
+    if (isAiWaitlistError(error)) {
+        const saved = hasTranscript ? 'Your transcript is saved.' : 'Your entry is saved.';
+        return `${AI_WAITLIST_BASE_MESSAGE} ${saved} Tap Try again once you're invited.`;
+    }
     const limit = getUsageLimitMessage(error);
     if (!limit || limit === USAGE_UNAVAILABLE_MESSAGE) return fallback;
     const kept = hasTranscript ? 'Your transcript is saved.' : 'Your entry is saved.';

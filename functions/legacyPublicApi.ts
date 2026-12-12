@@ -21,6 +21,7 @@ import { getRemoteConfigValue, DEFAULT_CONFIG } from './src/config';
 import { getConfiguredGenAIClient } from './aiService';
 import { runWithUsageContext } from './src/usageCost';
 import { consumePortalChatUsage, refundUsage } from './src/usageLimits';
+import { hasAiAccess } from './src/aiAccess';
 
 // Initialize Firebase Admin if not already done
 if (!getApps().length) {
@@ -719,6 +720,17 @@ export const legacyPortalApi = onRequest(
                             role: msg.role as 'user' | 'model',
                             text: msg.text.slice(0, MAX_CHAT_TEXT),
                         }));
+
+                    // AI is invite-only (src/aiAccess.ts): the portal OWNER must be on the
+                    // allowlist. Checked before counting, so a refused chat uses no slot.
+                    // Fails closed.
+                    if (!(await hasAiAccess(portal.userId))) {
+                        res.status(403).json({
+                            success: false,
+                            error: "Chat isn't available for this portal yet.",
+                        });
+                        return;
+                    }
 
                     // Count this message against the portal OWNER (all recipients share
                     // one daily cap). The owner uid comes from the validated portal, never

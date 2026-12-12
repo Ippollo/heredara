@@ -5,6 +5,13 @@ import { render, screen, waitFor } from '@testing-library/react';
 
 const mocks = vi.hoisted(() => ({ getUsage: vi.fn() }));
 vi.mock('../../services/geminiService', () => ({ getUsage: mocks.getUsage }));
+vi.mock('../../hooks/useAiAccess', () => ({
+    useAiAccess: () => ({
+        allowed: null as boolean | null,
+        enforced: null as boolean | null,
+        loading: false,
+    }),
+}));
 
 import AiUsageSection from '../../components/settings/AiUsageSection';
 

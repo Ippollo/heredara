@@ -39,6 +39,9 @@ export const DEFAULT_CONFIG: Record<string, any> = {
     ai_model_image_edit: 'gemini-2.5-flash-image',
     ai_timeout_seconds: 540,
     feature_memory_scape_enabled: false,
+    // AI invite-only allowlist (src/aiAccess.ts). Fails closed: only an explicit false
+    // turns it off.
+    feature_ai_allowlist_enforced: true,
     ai_thinking_level: 'HIGH',
 };
 

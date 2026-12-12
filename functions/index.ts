@@ -45,6 +45,7 @@ import {
     tryConsumeProfileRebuild,
 } from './src/usageLimits';
 import { runWithUsageContext } from './src/usageCost';
+import { assertAiAccess, getAiAccessStatus, hasAiAccess } from './src/aiAccess';
 import { userAccountExists } from './accountDeletion';
 
 // Re-export public API functions (separate file for better organization)
@@ -97,6 +98,9 @@ async function runUncountedAction(action: string, uid: string) {
     switch (action) {
         case 'getUsage':
             return { success: true, data: await getUsageSummary(uid) };
+        case 'getAiAccess':
+            // { allowed, enforced } for the UI (src/aiAccess.ts).
+            return { success: true, data: await getAiAccessStatus(uid) };
         default:
             throw new HttpsError('invalid-argument', 'Unknown action.');
     }
@@ -162,7 +166,8 @@ export const processAIRequest = onCall(
             const cleanAction = action.trim();
             logger.info(`Processing AI request. Action: "${cleanAction.slice(0, 64)}"`);
 
-            // getUsage calls no model and is not counted.
+            // getUsage and getAiAccess call no model, are not counted, and are open to
+            // users who are not on the AI allowlist.
             if (UNCOUNTED_ACTIONS.has(cleanAction)) {
                 return await runUncountedAction(cleanAction, request.auth.uid);
             }
@@ -174,6 +179,10 @@ export const processAIRequest = onCall(
                 throw new HttpsError('invalid-argument', 'Unknown action.');
             }
             const uid = request.auth.uid;
+            // AI is invite-only (src/aiAccess.ts). Checked before counting, so a
+            // waitlisted call never uses a cap slot. Throws permission-denied with
+            // details.reason 'ai-waitlist'; the catch below passes it through unchanged.
+            await assertAiAccess(uid);
             const ticket = await consumeUsage(uid, group);
             try {
                 return await runWithUsageContext({ uid, feature: cleanAction }, () =>
@@ -226,6 +235,13 @@ export const onEntryChange = onDocumentWritten(
         }
         if (!isProfileRelevantChange(before, after)) {
             logger.info('[Archivist] Skipping (no profile-relevant change)', { uid });
+            return;
+        }
+
+        // AI is invite-only (src/aiAccess.ts): for a user not on the allowlist, skip both
+        // the Mentor memory sync and the profile rebuild, silently.
+        if (!(await hasAiAccess(uid))) {
+            logger.info('[Archivist] Skipping (user not on the AI allowlist)', { uid });
             return;
         }
 
