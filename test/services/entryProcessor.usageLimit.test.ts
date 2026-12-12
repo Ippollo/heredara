@@ -134,6 +134,28 @@ describe('entry pipeline at a usage cap', () => {
         expect(savedDocs().at(-1)!.processingError).toBe(ANALYSIS_FAILED_MESSAGE);
     });
 
+    it('keeps the recording and shows the waitlist message when the user is waitlisted', async () => {
+        vi.mocked(transcribeEntry).mockRejectedValue(
+            Object.assign(new Error('server text'), {
+                code: 'functions/permission-denied',
+                details: { reason: 'ai-waitlist' },
+            })
+        );
+        const state = makeCallbacks();
+        const audio = new Blob(['audio'], { type: 'audio/webm' });
+
+        const id = await processNewEntry(audio, 12, state.callbacks);
+
+        expect(savedDocs()[0].audioBlob).toBe(audio);
+        const last = savedDocs().at(-1)!;
+        expect(last.id).toBe(id);
+        expect(last.processingStatus).toBe('failed');
+        expect(last.processingError).toContain("You're on the waitlist");
+        expect(last.processingError).toContain('Your entry is saved');
+        expect(last.processingError).toContain('Tap Try again');
+        expect(analyzeTranscript).not.toHaveBeenCalled();
+    });
+
     it('Try again at the cap throws the limit error and changes nothing stored', async () => {
         vi.mocked(analyzeTranscript).mockRejectedValue(
             new Error('Entry analysis failed: x', { cause: capError('analyze', 20) })

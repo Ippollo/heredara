@@ -6,6 +6,10 @@
  * itself fails. The server's own text says "midnight UTC" because it does not know the
  * user's time zone, so the message is rebuilt here with the reset time in local time.
  *
+ * It also recognises the invite-only allowlist error (functions/src/aiAccess.ts):
+ * `permission-denied` with details `{ reason: 'ai-waitlist' }`. Any other
+ * `permission-denied` is not a waitlist error.
+ *
  * Errors are looked up through `.cause` as well, because callers wrap them
  * (for example "Entry analysis failed: ..."). Wrappers must keep `cause`.
  */
@@ -33,6 +37,11 @@ export const USAGE_GROUP_LABELS: Record<UsageGroup, string> = {
 };
 
 export const USAGE_UNAVAILABLE_MESSAGE = 'Try again in a moment.';
+
+/** The server's waitlist text (without the "recordings are saved" note). */
+export const AI_WAITLIST_BASE_MESSAGE =
+    "AI features are invite-only during the alpha. You're on the waitlist.";
+export const AI_WAITLIST_MESSAGE = `${AI_WAITLIST_BASE_MESSAGE} Your recordings are saved.`;
 
 interface LimitDetails {
     group?: string;
@@ -62,6 +71,28 @@ function findByCode(error: unknown, name: string): CodedError | null {
     return null;
 }
 
+/** The waitlist error in the cause chain, if any (permission-denied with reason ai-waitlist). */
+function findWaitlist(error: unknown): CodedError | null {
+    let current: unknown = error;
+    for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
+        const candidate = current as CodedError;
+        const details = candidate.details as { reason?: unknown } | null | undefined;
+        if (
+            codeIs(candidate, 'permission-denied') &&
+            details &&
+            typeof details === 'object' &&
+            details.reason === 'ai-waitlist'
+        ) {
+            return candidate;
+        }
+        current = candidate.cause;
+    }
+    return null;
+}
+
+/** Whether the error is the server's "invite-only, you're on the waitlist" refusal. */
+export const isAiWaitlistError = (error: unknown): boolean => findWaitlist(error) !== null;
+
 const startOfDay = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 
 const timeText = (d: Date) =>
@@ -86,8 +117,9 @@ export function formatResetDate(resetsAt: string | Date): string {
     return atMidnight ? dateText(reset) : `${dateText(reset)} at ${timeText(reset)}`;
 }
 
-/** The message for a limit or usage-check error, or null for any other error. */
+/** The message for a limit, usage-check or waitlist error, or null for any other error. */
 export function getUsageLimitMessage(error: unknown, now: Date = new Date()): string | null {
+    if (isAiWaitlistError(error)) return AI_WAITLIST_MESSAGE;
     if (findByCode(error, 'unavailable')) return USAGE_UNAVAILABLE_MESSAGE;
 
     const limit = findByCode(error, 'resource-exhausted');
@@ -111,7 +143,7 @@ export function getUsageLimitMessage(error: unknown, now: Date = new Date()): st
     return `You've reached today's limit for ${label} (${details.cap}). It resets ${when}.`;
 }
 
-/** Whether the error is a usage-limit error (or a failed usage check). */
+/** Whether the error is a usage-limit, waitlist or failed usage-check error. */
 export const isUsageLimitError = (error: unknown): boolean => getUsageLimitMessage(error) !== null;
 
 /** The limit message when there is one, otherwise the fallback text. */
