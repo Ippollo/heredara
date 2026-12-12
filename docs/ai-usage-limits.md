@@ -2,6 +2,8 @@
 
 **Status: implemented.** The limiter is in `functions/src/usageLimits.ts`, wired into the `processAIRequest` switch, the legacy portal chat and the background profile rebuild. The caps in section 2 are the defaults as built. A cap override in Remote Config (`ai_usage_limits`) is read through a 5-minute server-side cache, so a change takes up to 5 minutes to apply. This document keeps the design reasoning; the sections below were written as the design and are still accurate unless noted.
 
+**AI access comes first.** During the alpha, AI is invite-only: a user not on the allowlist is refused before any cap is counted (see [ai-access.md](ai-access.md) for the doc path, the `feature_ai_allowlist_enforced` switch, the grant script and the rollout order).
+
 ## Decisions
 
 The eight decisions below were approved on 2026-12-02. Every daily cap was **halved** from the first draft. The monthly image cap stays at 100. Decision 7 is settled at 100 MB for audio and 15 MB for images. Decision 8 is adopted: Journal search moves to Flash.
