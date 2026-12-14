@@ -47,8 +47,13 @@
 
 /* ======= Theme Definitions ======= */
 
-/* Theme: Earthy (Default) */
-:root {
+/* Theme: Earthy (Default).
+   Each [data-theme] block also works on any element, not just <html>: the Appearance
+   tiles set data-theme on themselves and read the raw --brand-* variables
+   (bg-(--brand-500)) to preview their own palette. The bg-brand-* utilities resolve
+   at the root, so they always show the active theme. */
+:root,
+[data-theme='earthy'] {
     --brand-50: #fdf8f6;
     --brand-100: #f2e8e5;
     --brand-200: #eaddd7;
@@ -68,8 +73,10 @@
     --surface: #ffffff;
     --surface-text: #4a372f;
     --surface-muted: #7f6255;
+}
 
-    /* Body defaults */
+/* Body defaults */
+:root {
     background-color: var(--brand-50);
     color: var(--brand-900);
 }
