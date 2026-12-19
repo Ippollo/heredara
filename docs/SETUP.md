@@ -4,7 +4,7 @@ This guide takes you from nothing to your own deployed copy of Heredara. You nee
 Node.js 22, the [Firebase CLI](https://firebase.google.com/docs/cli) (`npm install -g
 firebase-tools`, then `firebase login`) and a Google account that can enable billing.
 
-Read the security rules in [CLAUDE.md](../CLAUDE.md) first. The short version: no AI key
+Read the security rules in [AGENTS.md](../AGENTS.md) first. The short version: no AI key
 ever goes in client code or in `functions/.env`, and the AI runs on Vertex AI with
 service-account auth.
 

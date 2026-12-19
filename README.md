@@ -50,7 +50,7 @@ under the [MIT license](LICENSE).
 - **Other functions:** the legacy portal API, background triggers that keep the profile
   and the Mentor's memory up to date, and account deletion.
 
-[CLAUDE.md](CLAUDE.md) describes the code layout and data model in more detail.
+[AGENTS.md](AGENTS.md) describes the code layout and data model in more detail.
 
 ## Privacy model
 

@@ -91,7 +91,7 @@ Also bound the input sizes, which is cheap and stops the large single calls:
     }
     ```
 
-    The same rule also stops clients writing `mentorMemory`, which CLAUDE.md calls server-only but the rules currently allow.
+    The same rule also stops clients writing `mentorMemory`, which AGENTS.md calls server-only but the rules currently allow.
 
 - **Old day documents:** optionally add an `expireAt` field (90 days) and a Firestore TTL policy (a console step for the owner; see SETUP.md).
 
