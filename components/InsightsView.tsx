@@ -13,6 +13,7 @@ import {
 import { ThinkingSparkle } from './ProcessingAnimations';
 
 import { useJournal } from '../contexts/JournalContext';
+import { useAiAccess } from '../hooks/useAiAccess';
 import { isAnalyzedEntry } from '../services/utils';
 
 interface InsightsViewProps {
@@ -21,6 +22,32 @@ interface InsightsViewProps {
 }
 
 // --- HELPERS ---
+
+/** Analyzed entries the server needs before it builds the profile Insights shows. */
+export const MIN_INSIGHT_ENTRIES = 3;
+
+/** What Insights says while it has nothing to show. aiAllowed is null while unknown. */
+export const insightsEmptyMessage = (analyzedCount: number, aiAllowed: boolean | null): string => {
+    if (aiAllowed === false) {
+        return 'Insights turn on when you’re invited to the AI features. Keep recording: your entries will be included.';
+    }
+    if (analyzedCount === 0) return 'Capture more memories to unlock insights.';
+    const remaining = MIN_INSIGHT_ENTRIES - analyzedCount;
+    if (remaining > 0) {
+        return `Record ${remaining} more ${remaining === 1 ? 'entry' : 'entries'} to unlock insights.`;
+    }
+    return 'Your insights are being prepared. Check back in a few minutes.';
+};
+
+/** Seconds under a minute, so a short recording doesn't read as "0 minutes". */
+export const formatSpoken = (totalSeconds: number): { value: number; unit: string } => {
+    if (totalSeconds > 0 && totalSeconds < 60) {
+        const s = Math.round(totalSeconds);
+        return { value: s, unit: s === 1 ? 'second' : 'seconds' };
+    }
+    const m = Math.round(totalSeconds / 60);
+    return { value: m, unit: m === 1 ? 'minute' : 'minutes' };
+};
 const getRelativeTime = (timestamp: number) => {
     if (!timestamp) return '';
     const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' });
@@ -53,13 +80,44 @@ const InsightsView: React.FC<InsightsViewProps> = ({ onRefreshInsights }) => {
     }, [entries]);
 
     const hasData = entries.length > 0;
+    // The profile only exists from MIN_INSIGHT_ENTRIES analyzed entries on, so a new journal
+    // has entries but nothing to show yet: it gets the empty state, not a blank page.
+    const hasThemes = Boolean(
+        lifeThemes &&
+        (lifeThemes.themes.length > 0 ||
+            (lifeThemes.values?.length ?? 0) > 0 ||
+            (lifeThemes.connections?.length ?? 0) > 0 ||
+            lifeThemes.sentimentTrend)
+    );
+    const { allowed: aiAllowed } = useAiAccess();
+    const emptyMessage = insightsEmptyMessage(entries.length, aiAllowed);
+    const spoken = formatSpoken(stats.totalDuration);
+
+    const statsStrip = (
+        <div className="flex items-center justify-center gap-8 py-4 text-center">
+            <div className="flex items-center gap-2 text-brand-600">
+                <FileText className="w-4 h-4" />
+                <span className="text-sm">
+                    <strong className="text-brand-600">{stats.totalWords.toLocaleString()}</strong>{' '}
+                    words captured
+                </span>
+            </div>
+            <div className="w-px h-4 bg-brand-200"></div>
+            <div className="flex items-center gap-2 text-brand-600">
+                <Activity className="w-4 h-4" />
+                <span className="text-sm">
+                    <strong className="text-brand-600">{spoken.value}</strong> {spoken.unit} spoken
+                </span>
+            </div>
+        </div>
+    );
 
     // Count only valid (non-processing) entries for comparison
     const validEntryCount = entries.filter((e) => e.title !== 'Analyzing...').length;
 
     // Manual refresh handler
     const handleManualRefresh = () => {
-        if (onRefreshInsights && !isRefreshing && validEntryCount >= 3) {
+        if (onRefreshInsights && !isRefreshing && validEntryCount >= MIN_INSIGHT_ENTRIES) {
             setIsRefreshing(true);
             onRefreshInsights(entries).finally(() => {
                 setIsRefreshing(false);
@@ -90,7 +148,7 @@ const InsightsView: React.FC<InsightsViewProps> = ({ onRefreshInsights }) => {
                     )}
 
                     {/* Manual Refresh Button & Last Updated */}
-                    {onRefreshInsights && validEntryCount >= 3 && (
+                    {onRefreshInsights && validEntryCount >= MIN_INSIGHT_ENTRIES && (
                         <div className="flex flex-col items-center gap-1">
                             <button
                                 aria-label="Refresh analysis"
@@ -121,12 +179,11 @@ const InsightsView: React.FC<InsightsViewProps> = ({ onRefreshInsights }) => {
                             Analyzing your story...
                         </span>
                     </div>
-                ) : !hasData ? (
-                    <div className="h-full flex flex-col items-center justify-center text-brand-300 pb-20">
+                ) : !hasThemes ? (
+                    <div className="h-full flex flex-col items-center justify-center text-center text-brand-300 px-6 pb-20">
                         <Brain className="w-16 h-16 mb-4 opacity-20" />
-                        <p className="font-serif text-lg text-brand-600">
-                            Capture more memories to unlock insights.
-                        </p>
+                        <p className="font-serif text-lg text-brand-600 max-w-sm">{emptyMessage}</p>
+                        {hasData && <div className="mt-6">{statsStrip}</div>}
                     </div>
                 ) : (
                     <div className="max-w-5xl mx-auto w-full space-y-6 md:space-y-8 pb-24">
@@ -277,27 +334,7 @@ const InsightsView: React.FC<InsightsViewProps> = ({ onRefreshInsights }) => {
                         )}
 
                         {/* FOOTER STATS */}
-                        <div className="flex items-center justify-center gap-8 py-4 text-center">
-                            <div className="flex items-center gap-2 text-brand-600">
-                                <FileText className="w-4 h-4" />
-                                <span className="text-sm">
-                                    <strong className="text-brand-600">
-                                        {stats.totalWords.toLocaleString()}
-                                    </strong>{' '}
-                                    words captured
-                                </span>
-                            </div>
-                            <div className="w-px h-4 bg-brand-200"></div>
-                            <div className="flex items-center gap-2 text-brand-600">
-                                <Activity className="w-4 h-4" />
-                                <span className="text-sm">
-                                    <strong className="text-brand-600">
-                                        {Math.round(stats.totalDuration / 60)}
-                                    </strong>{' '}
-                                    minutes spoken
-                                </span>
-                            </div>
-                        </div>
+                        {statsStrip}
                     </div>
                 )}
             </div>
