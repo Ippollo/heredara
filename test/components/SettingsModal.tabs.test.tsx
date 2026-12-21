@@ -58,10 +58,10 @@ const renderSettings = () =>
         />
     );
 
-const tabNames = () =>
-    within(document.querySelector('nav') as HTMLElement)
-        .getAllByRole('button')
-        .map((b) => b.querySelector('span')?.textContent);
+const tabButtons = () =>
+    within(document.querySelector('nav') as HTMLElement).getAllByRole('button');
+// Accessible names: the full labels, whatever the screen size.
+const tabNames = () => tabButtons().map((b) => b.getAttribute('aria-label'));
 
 beforeEach(() => {
     vi.clearAllMocks();
@@ -72,6 +72,12 @@ describe('Settings tabs', () => {
     it('shows exactly Account, Appearance, Privacy & Data, Legacy, About, in that order', () => {
         renderSettings();
         expect(tabNames()).toEqual(['Account', 'Appearance', 'Privacy & Data', 'Legacy', 'About']);
+    });
+
+    it('has a short label for each tab, so all five fit one row on a phone', () => {
+        renderSettings();
+        const short = tabButtons().map((b) => b.querySelector('span.md\\:hidden')?.textContent);
+        expect(short).toEqual(['Account', 'Theme', 'Privacy', 'Legacy', 'About']);
     });
 
     it('opens on Account, which holds Sign Out', () => {

@@ -25,11 +25,13 @@ const MobileNavButton = ({
         aria-current={active ? 'page' : undefined}
         className={`flex flex-col items-center justify-center p-2 rounded-lg flex-1 ${active ? 'text-brand-800' : 'text-brand-600'}`}
     >
+        {/* A light fill under a full-strength stroke marks the current tab. (Opacity on the
+            whole icon faded the stroke too, so the current tab looked disabled.) */}
         <Icon
-            className={`w-6 h-6 ${active ? 'fill-current opacity-20' : ''}`}
+            className={`w-6 h-6 ${active ? 'fill-brand-100' : ''}`}
             strokeWidth={active ? 2.5 : 2}
         />
-        <span className="text-[10px] font-medium mt-1">{label}</span>
+        <span className={`text-[10px] mt-1 ${active ? 'font-bold' : 'font-medium'}`}>{label}</span>
     </button>
 );
 

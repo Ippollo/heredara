@@ -13,6 +13,9 @@
     .settings-modal-container {
         flex-direction: row !important;
     }
+    .settings-tab {
+        flex-direction: row !important;
+    }
 }
 
 /* Tailwind v4 Theme Configuration */

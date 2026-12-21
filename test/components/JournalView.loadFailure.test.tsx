@@ -136,3 +136,16 @@ describe('Record screen when the load failed', () => {
         expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     });
 });
+
+describe('Journal entry count', () => {
+    it('uses the singular for one entry and the plural otherwise', () => {
+        journal.state.entries = [entry];
+        const { unmount } = render(<JournalView onBack={vi.fn()} />);
+        expect(screen.getByText('1 Memory Collected')).toBeInTheDocument();
+        unmount();
+
+        journal.state.entries = [entry, { ...entry, id: 'e2' }];
+        render(<JournalView onBack={vi.fn()} />);
+        expect(screen.getByText('2 Memories Collected')).toBeInTheDocument();
+    });
+});
