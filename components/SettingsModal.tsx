@@ -178,7 +178,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                 </aside>
 
                 {/* Main Content Area */}
-                <main className="flex-1 bg-surface flex flex-col relative min-w-0">
+                {/* min-h-0: on phones the dialog stacks as a column, and without it this panel
+                    grows to its content's height, so the body below never scrolls. */}
+                <main className="flex-1 bg-surface flex flex-col relative min-w-0 min-h-0">
                     {/* Content Header */}
                     <div className="p-6 md:p-8 border-b border-surface-muted/20 flex justify-between items-center bg-surface/80 backdrop-blur-sm sticky top-0 z-20">
                         <div>

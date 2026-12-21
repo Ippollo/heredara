@@ -171,7 +171,10 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
     return (
         <div className="h-full w-full flex flex-col p-4 md:p-6 lg:p-8 overflow-y-auto lg:overflow-hidden scrollbar-hide">
-            <div className="max-w-6xl mx-auto w-full h-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-0">
+            {/* Below lg the page scrolls, so this grows with its content (min-h-full and
+                shrink-0, not h-full): pb-20 then clears the phone's bottom bar instead of the
+                last card sitting under it. From lg the dashboard fits the screen as before. */}
+            <div className="max-w-6xl mx-auto w-full min-h-full shrink-0 lg:shrink lg:h-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-0">
                 {/* GREETING HEADER */}
                 <div className="shrink-0 animate-in fade-in slide-in-from-top-4 duration-700">
                     <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-bold text-brand-900 tracking-tight">
