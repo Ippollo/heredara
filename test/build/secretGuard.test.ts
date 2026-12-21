@@ -17,6 +17,8 @@ import { secretGuard, isSecretEnvName, blankComments } from '../../vite-plugins/
 const FAKE_GOOGLE_KEY = 'AIza' + 'Sy' + 'F4keF4keF4keF4keF4keF4keF4keF4keF'; // 39 chars
 const ALLOWED_KEY = 'AIza' + 'Sy' + 'A11owedA11owedA11owedA11owedA11ow';
 const FAKE_ELEVENLABS_KEY = 'sk_' + '0123456789abcdef'.repeat(3);
+const FAKE_SENTRY_TOKEN = 'sntry' + 's_' + 'eyJpYXQiOjE3OTc4NTQ1OTQuMjUyLCJ1cmwiOiJmYWtlIn0';
+const SENTRY_DSN = 'https://' + '0123456789abcdef'.repeat(2) + '@o1.ingest.us.sentry.io/1';
 
 const dirs: string[] = [];
 
@@ -70,6 +72,18 @@ describe('secretGuard — vite build', () => {
             'components/Voice.tsx': `export const k = "${FAKE_ELEVENLABS_KEY}";`,
         });
         await expect(buildFixture(root)).rejects.toThrow(/ElevenLabs API key/);
+    });
+
+    it('fails on a Sentry auth token in client source', async () => {
+        const root = fixture({
+            'main.ts': `export const t = "${FAKE_SENTRY_TOKEN}"; console.log(t);`,
+        });
+        await expect(buildFixture(root)).rejects.toThrow(/Sentry auth token/);
+    });
+
+    it('allows a Sentry DSN, which is public', async () => {
+        const root = fixture({ 'main.ts': `console.log("${SENTRY_DSN}");` });
+        await expect(buildFixture(root)).resolves.toBeDefined();
     });
 
     it('allows the exact allowlisted Firebase browser key', async () => {

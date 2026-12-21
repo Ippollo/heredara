@@ -136,6 +136,27 @@ in a `VITE_` variable: variable names containing words such as `KEY`, `SECRET` o
 `TOKEN` are rejected by the build (the Firebase and reCAPTCHA names above are the only
 exceptions).
 
+### Optional: Sentry error reports and source maps
+
+With `VITE_SENTRY_DSN` set, the app sends errors to Sentry. The Content-Security-Policy
+in `index.html` allows Sentry's US ingest host (`https://*.ingest.us.sentry.io`); for an
+organization in Sentry's EU region, change it to `https://*.ingest.de.sentry.io`.
+
+To make production stack traces readable, let `npm run build` upload source maps. Create
+an organization auth token in Sentry (Settings > Organization Tokens) and put it in a
+`.env.sentry-build-plugin` file in the repo root, which git ignores:
+
+```
+SENTRY_AUTH_TOKEN=sntrys_...
+SENTRY_PROJECT=<your-project-slug>
+```
+
+The build then generates hidden source maps, uploads them with a release named after the
+current git commit, tells the SDK that release, and deletes the `.map` files from `dist/`
+so none are deployed. The token is read only by the build process and never reaches the
+bundle (`secretGuard` fails the build if a Sentry token appears in it). Without the file
+or a `SENTRY_AUTH_TOKEN` environment variable, the build skips all of this.
+
 ## 8. Set up Remote Config
 
 The functions read model names and flags from the Remote Config template's default

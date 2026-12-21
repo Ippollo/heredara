@@ -2,7 +2,19 @@ import { defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { sentryVitePlugin } from '@sentry/bundler-plugins/vite';
+import fs from 'fs';
 import { secretGuard } from './vite-plugins/secretGuard';
+
+// Sentry source maps: only for a build that can upload them. The plugin reads
+// SENTRY_AUTH_TOKEN, SENTRY_ORG and SENTRY_PROJECT from the environment or from
+// .env.sentry-build-plugin (git-ignored). The token stays in this Node process;
+// it never reaches the client bundle. When it can upload, the plugin turns on
+// hidden source maps, uploads them with a release named after the git commit,
+// injects that release for the SDK, and deletes the maps from dist/, so none are
+// deployed. Without credentials (CI, self-hosters) the build skips it.
+const SENTRY_ENV_FILE = '.env.sentry-build-plugin';
+const canUploadSourceMaps = () => !!process.env.SENTRY_AUTH_TOKEN || fs.existsSync(SENTRY_ENV_FILE);
 
 // The Firebase browser key is public by design (access is enforced by security
 // rules and App Check). It differs per deployment, so it is allowlisted by exact
@@ -66,7 +78,7 @@ function legacyDevProxy(): Plugin {
 }
 
 // https://vitejs.dev/config/
-export default defineConfig(({ mode }) => {
+export default defineConfig(({ command, mode }) => {
     // No loadEnv here on purpose. It was previously called with '' as the third
     // argument, which loads every variable regardless of the VITE_ prefix — making
     // it trivially easy to inline a secret. Client-visible config belongs in
@@ -79,6 +91,10 @@ export default defineConfig(({ mode }) => {
             // Fails `vite build`, warns in `vite` dev, on any secret reaching the client.
             secretGuard(SECRET_GUARD_OPTIONS),
             legacyDevProxy(),
+            // Must stay last (Sentry's docs).
+            ...(command === 'build' && canUploadSourceMaps()
+                ? sentryVitePlugin({ telemetry: false })
+                : []),
         ],
         // Web workers are bundled separately and don't inherit `plugins`.
         worker: {
@@ -94,7 +110,9 @@ export default defineConfig(({ mode }) => {
         },
         build: {
             outDir: 'dist',
-            sourcemap: false,
+            // Leave build.sourcemap unset: the Sentry plugin turns on hidden maps
+            // and deletes them after upload only when it is unset. Setting it would
+            // keep public .map files in dist/. Vite's default is no source maps.
             rolldownOptions: {
                 output: {
                     // Vite 8 (Rolldown) removed the object form of manualChunks;
