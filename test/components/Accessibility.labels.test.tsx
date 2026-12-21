@@ -187,7 +187,7 @@ describe('every button has a name', () => {
                     onLock={noop}
                     hasSecurity
                 />
-                <MobileHeader setView={noop} hasSecurity onLock={noop} onOpenSettings={noop} />
+                <MobileHeader setView={noop} hasSecurity onLock={noop} />
                 <MobileFooter view="home" setView={noop} onOpenSettings={noop} />
             </>
         );

@@ -45,4 +45,13 @@ describe('Navigation', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Record' }));
         expect(setView).toHaveBeenCalledWith('home');
     });
+
+    it('the phone bar fills its fifth slot with Settings, which opens the Settings dialog', () => {
+        const onOpenSettings = vi.fn();
+        render(<MobileFooter view="home" setView={vi.fn()} onOpenSettings={onOpenSettings} />);
+        const settings = screen.getByRole('button', { name: 'Settings' });
+        expect(settings).not.toHaveAttribute('aria-current');
+        fireEvent.click(settings);
+        expect(onOpenSettings).toHaveBeenCalledTimes(1);
+    });
 });

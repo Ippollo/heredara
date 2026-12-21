@@ -35,12 +35,12 @@ const MobileNavButton = ({
     </button>
 );
 
+// Settings lives in the bottom bar on phones, so the header holds only the logo and Lock.
 export const MobileHeader: React.FC<{
     setView: (v: ViewState) => void;
     hasSecurity: boolean;
     onLock: () => void;
-    onOpenSettings: () => void;
-}> = ({ setView, hasSecurity, onLock, onOpenSettings }) => (
+}> = ({ setView, hasSecurity, onLock }) => (
     <div className="md:hidden fixed top-0 left-0 right-0 z-20 bg-white/80 backdrop-blur-md border-b border-brand-100 px-4 py-3 flex justify-between items-center">
         <button
             type="button"
@@ -64,22 +64,18 @@ export const MobileHeader: React.FC<{
                     <Lock className="w-5 h-5" />
                 </button>
             )}
-            <button
-                aria-label="Open settings"
-                onClick={onOpenSettings}
-                className="p-2 text-brand-500 hover:text-brand-800"
-                title="Open Settings"
-            >
-                <Cog className="w-5 h-5" />
-            </button>
         </div>
     </div>
 );
 
-export const MobileFooter: React.FC<MobileNavigationProps> = ({ view, setView }) => (
+export const MobileFooter: React.FC<MobileNavigationProps> = ({
+    view,
+    setView,
+    onOpenSettings,
+}) => (
     <>
         {/* Five equal slots, so the middle one always sits under the centred Record
-            button; the last slot is empty since Legacy left the bar. */}
+            button: Journal, Insights, (Record), Mentor, Settings. */}
         <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-brand-100 grid grid-cols-5 justify-items-center p-2 z-30 pb-[calc(0.5rem+env(safe-area-inset-bottom))] shadow-[0_-4px_6px_-1px_rgba(0,0,0,0.05)]">
             <MobileNavButton
                 onClick={() => setView('journal')}
@@ -100,7 +96,8 @@ export const MobileFooter: React.FC<MobileNavigationProps> = ({ view, setView })
                 label="Mentor"
                 active={view === 'mentor'}
             />
-            <div aria-hidden="true" />
+            {/* Settings opens a dialog, not a view, so it is never the active tab. */}
+            <MobileNavButton onClick={onOpenSettings} icon={Cog} label="Settings" />
         </nav>
 
         <div className="md:hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-40">
