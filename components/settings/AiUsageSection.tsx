@@ -50,14 +50,14 @@ const AiAccessCard: React.FC<{ allowed: boolean }> = ({ allowed }) => {
                 <div className="flex-1">
                     <div className="flex items-center justify-between gap-3 mb-1">
                         <h4
-                            className={`font-bold text-xl ${
+                            className={`font-bold text-lg md:text-xl whitespace-nowrap ${
                                 allowed ? 'text-green-900' : 'text-orange-900'
                             }`}
                         >
                             AI access
                         </h4>
                         <span
-                            className={`px-3 py-1 rounded-full text-xs font-bold text-white ${
+                            className={`shrink-0 px-3 py-1 rounded-full text-xs font-bold text-white ${
                                 allowed ? 'bg-green-700' : 'bg-orange-700'
                             }`}
                         >

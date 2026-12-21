@@ -29,16 +29,22 @@ const AccountTab: React.FC<AccountTabProps> = ({
             {/* Account Section */}
             <div className="bg-linear-to-br from-brand-50 to-white border border-brand-100 rounded-2xl p-6 shadow-sm">
                 <div className="flex items-center gap-4 mb-4">
-                    <div className="flex-1">
+                    {/* min-w-0 + truncate: a long email shortens instead of squeezing the button. */}
+                    <div className="flex-1 min-w-0">
                         <h4 className="font-bold text-lg text-brand-900">
                             {user ? 'Signed In' : 'Not Signed In'}
                         </h4>
-                        <p className="text-sm text-brand-600">{user?.email || 'Not signed in'}</p>
+                        <p
+                            className="text-sm text-brand-600 truncate"
+                            title={user?.email ?? undefined}
+                        >
+                            {user?.email || 'Not signed in'}
+                        </p>
                     </div>
                     {user ? (
                         <button
                             onClick={onSignOut}
-                            className="flex items-center gap-2 px-4 py-2 bg-white border border-brand-200 text-brand-700 rounded-xl text-sm font-bold hover:bg-brand-50 transition-colors"
+                            className="flex shrink-0 whitespace-nowrap items-center gap-2 px-4 py-2 bg-white border border-brand-200 text-brand-700 rounded-xl text-sm font-bold hover:bg-brand-50 transition-colors"
                         >
                             <LogOut className="w-4 h-4" /> Sign Out
                         </button>
