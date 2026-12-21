@@ -33,12 +33,7 @@ export function AppLayout({
                 hasSecurity={hasSecurity}
             />
 
-            <MobileHeader
-                setView={setView}
-                hasSecurity={hasSecurity}
-                onLock={onLock}
-                onOpenSettings={onOpenSettings}
-            />
+            <MobileHeader setView={setView} hasSecurity={hasSecurity} onLock={onLock} />
 
             <main className="flex-1 flex flex-col h-full overflow-hidden relative pt-16 md:pt-0 bg-brand-50/30">
                 <div className="flex-1 flex flex-col h-full overflow-hidden relative transition-all duration-500">

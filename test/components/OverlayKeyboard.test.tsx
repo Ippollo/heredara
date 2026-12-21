@@ -116,14 +116,7 @@ describe('PromptPicker', () => {
 describe('mobile header logo', () => {
     it('is a button that goes Home', () => {
         const setView = vi.fn();
-        render(
-            <MobileHeader
-                setView={setView}
-                hasSecurity={false}
-                onLock={vi.fn()}
-                onOpenSettings={vi.fn()}
-            />
-        );
+        render(<MobileHeader setView={setView} hasSecurity={false} onLock={vi.fn()} />);
         const logo = screen.getByRole('button', { name: 'Go to Home' });
         expect(logo.tagName).toBe('BUTTON');
         expect(logo).toHaveAttribute('type', 'button');
