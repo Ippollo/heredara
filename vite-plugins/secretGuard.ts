@@ -45,6 +45,9 @@ const SECRET_VALUE_PATTERNS: Array<[string, RegExp]> = [
     ['Hugging Face token', /\bhf_[0-9A-Za-z]{30,}\b/g],
     ['GitHub token', /\bgh[pousr]_[0-9A-Za-z]{36,}\b/g],
     ['AWS access key', /\bAKIA[0-9A-Z]{16}\b/g],
+    // Org tokens (sntrys_) and user tokens (sntryu_). Only the build reads one, to
+    // upload source maps; a DSN is public and is not matched.
+    ['Sentry auth token', /\bsntry[su]_[0-9A-Za-z+/=_-]{30,}/g],
     ['Private key', /-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----/g],
 ];
 

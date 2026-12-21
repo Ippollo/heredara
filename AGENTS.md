@@ -178,6 +178,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
 - `functions/.env` (untracked) - non-secret function config only, deployed as plain env vars: `VERTEX_AI_ENABLED`, `PROTECTED_UIDS` (comma-separated; empty protects nothing), `ALLOWED_ORIGINS` (extra legacy-portal origins; the project's `web.app` and `firebaseapp.com` origins come from `GCLOUD_PROJECT`). Template: `functions/.env.example`
 - `GEMINI_API_KEY` - Cloud Function secret (Secret Manager), see Security rules
 - The Firebase web config (apiKey, projectId, etc.) is frontend-safe, but lives in env, not in code. `secretGuard` allowlists the `VITE_FIREBASE_API_KEY` value (an `AIza` browser key) by exact value from the resolved env, nothing else
+- `.env.sentry-build-plugin` (untracked, optional) - `SENTRY_AUTH_TOKEN` (a Sentry org token) and `SENTRY_PROJECT`, read only by the build: `vite.config.ts` adds `sentryVitePlugin` (`@sentry/bundler-plugins`) when this file or a `SENTRY_AUTH_TOKEN` env var exists, which uploads hidden source maps under a release named for the git commit and deletes them from `dist/`. Leave `build.sourcemap` unset, or the maps stay in `dist/` and get deployed. Never put the token in a `VITE_` variable or `define`; `secretGuard` fails the build on a Sentry token in the bundle. The `index.html` CSP allows only Sentry's US ingest host
 - Self-hosting steps: `docs/SETUP.md`
 
 ## Build and Deployment
