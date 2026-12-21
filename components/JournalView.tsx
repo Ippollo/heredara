@@ -402,7 +402,7 @@ const JournalView: React.FC<JournalViewProps> = ({ autoExpandId: propsAutoExpand
                         <p className="text-brand-600 text-xs font-bold uppercase tracking-widest mt-1">
                             {entriesLoadFailed && entries.length === 0
                                 ? 'Journal not loaded'
-                                : `${entries.length} Memories Collected`}
+                                : `${entries.length} ${entries.length === 1 ? 'Memory' : 'Memories'} Collected`}
                         </p>
                     </div>
                 </div>

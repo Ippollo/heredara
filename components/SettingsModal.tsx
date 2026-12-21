@@ -77,12 +77,37 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         onClearUserData?.();
     };
 
+    // `short` is the label on phones, where all five tabs share one row.
     const tabs = [
-        { id: 'account', label: 'Account', icon: UserIcon, desc: 'Profile & Voice' },
-        { id: 'appearance', label: 'Appearance', icon: Palette, desc: 'Theme & Colors' },
-        { id: 'privacy', label: 'Privacy & Data', icon: ShieldCheck, desc: 'App Lock & Delete' },
-        { id: 'legacy', label: 'Legacy', icon: InfinityIcon, desc: 'Recipients & Portal' },
-        { id: 'about', label: 'About', icon: Info, desc: 'App Info' },
+        {
+            id: 'account',
+            label: 'Account',
+            short: 'Account',
+            icon: UserIcon,
+            desc: 'Profile & Voice',
+        },
+        {
+            id: 'appearance',
+            label: 'Appearance',
+            short: 'Theme',
+            icon: Palette,
+            desc: 'Theme & Colors',
+        },
+        {
+            id: 'privacy',
+            label: 'Privacy & Data',
+            short: 'Privacy',
+            icon: ShieldCheck,
+            desc: 'App Lock & Delete',
+        },
+        {
+            id: 'legacy',
+            label: 'Legacy',
+            short: 'Legacy',
+            icon: InfinityIcon,
+            desc: 'Recipients & Portal',
+        },
+        { id: 'about', label: 'About', short: 'About', icon: Info, desc: 'App Info' },
     ] as const;
 
     const getTabDescription = (tab: string): string => {
@@ -139,8 +164,9 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                     aria-current={isActive ? 'true' : undefined}
                                     onClick={() => !isDeletingAccount && setActiveTab(tab.id)}
                                     disabled={isDeletingAccount && !isActive}
+                                    aria-label={tab.label}
                                     className={`
-                    flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 whitespace-nowrap text-left group
+                    settings-tab flex flex-col md:flex-row items-center gap-1 md:gap-3 flex-1 md:flex-none min-w-0 px-1 py-2 md:px-4 md:py-3 rounded-xl transition-all duration-200 whitespace-nowrap text-center md:text-left group
                     ${
                         isActive
                             ? 'bg-brand-800 text-white shadow-md ring-1 ring-white/10'
@@ -157,12 +183,18 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                                     >
                                         <Icon className={`w-5 h-5`} />
                                     </div>
-                                    <div className="flex flex-col">
-                                        <span className="font-bold text-sm leading-none">
+                                    <div className="flex flex-col items-center md:items-start min-w-0">
+                                        <span
+                                            aria-hidden="true"
+                                            className="md:hidden font-bold text-[11px] leading-none"
+                                        >
+                                            {tab.short}
+                                        </span>
+                                        <span className="hidden md:inline font-bold text-sm leading-none">
                                             {tab.label}
                                         </span>
                                         <span
-                                            className={`text-[10px] mt-1 ${
+                                            className={`hidden md:inline text-[10px] mt-1 ${
                                                 isActive
                                                     ? 'text-brand-300'
                                                     : 'text-brand-300 group-hover:text-brand-200'
