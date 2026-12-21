@@ -51,6 +51,7 @@ import { userAccountExists } from './accountDeletion';
 // Re-export public API functions (separate file for better organization)
 export { legacyPortalApi } from './legacyPublicApi';
 export { onLegacyConfigChange } from './legacyPortalIndexSync';
+export { onEntryDeleted } from './entryFileCleanup';
 // Account deletion: the deleteAccount callable and the cleanupUserData Auth onDelete
 // trigger (still v1), both running deleteAllUserData.
 export { deleteAccount, cleanupUserData } from './accountDeletion';
