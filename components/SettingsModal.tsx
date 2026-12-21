@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import {
     X,
     Info,
@@ -45,6 +45,13 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
         'account' | 'appearance' | 'privacy' | 'legacy' | 'about'
     >('account');
     const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
+    // Each tab opens at its top: the content body is shared, so without this a new tab
+    // kept the previous tab's scroll position (e.g. Legacy opened at its bottom).
+    const bodyRef = useRef<HTMLDivElement>(null);
+    useLayoutEffect(() => {
+        if (bodyRef.current) bodyRef.current.scrollTop = 0;
+    }, [activeTab]);
     const { confirm, confirmDialog } = useConfirm();
 
     // Settings stays open while the account is being deleted, so its outcome is shown.
@@ -235,7 +242,11 @@ const SettingsModal: React.FC<SettingsModalProps> = ({
                     </div>
 
                     {/* Scrollable Content Body */}
-                    <div className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar">
+                    <div
+                        ref={bodyRef}
+                        data-testid="settings-body"
+                        className="flex-1 overflow-y-auto p-6 md:p-8 custom-scrollbar"
+                    >
                         <div className="max-w-3xl mx-auto md:mx-0 space-y-8 pb-12">
                             {activeTab === 'account' && (
                                 <AccountTab

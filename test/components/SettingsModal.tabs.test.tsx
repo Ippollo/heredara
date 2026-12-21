@@ -80,6 +80,14 @@ describe('Settings tabs', () => {
         expect(short).toEqual(['Account', 'Theme', 'Privacy', 'Legacy', 'About']);
     });
 
+    it('opens each tab at its top, not at the previous tab’s scroll position', () => {
+        renderSettings();
+        const body = screen.getByTestId('settings-body');
+        body.scrollTop = 419;
+        fireEvent.click(screen.getByRole('button', { name: 'Legacy' }));
+        expect(body.scrollTop).toBe(0);
+    });
+
     it('opens on Account, which holds Sign Out', () => {
         renderSettings();
         expect(screen.getByRole('heading', { name: 'Account' })).toBeInTheDocument();
