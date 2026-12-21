@@ -272,6 +272,25 @@ describe('EntryCard', () => {
             expect(mockOnEntryDeleted).not.toHaveBeenCalled();
         });
 
+        it('shows progress while deleting, and the entry again if it fails', async () => {
+            let fail = (_e: Error) => {};
+            vi.mocked(deleteEntry).mockReturnValue(
+                new Promise<void>((_, reject) => {
+                    fail = reject;
+                })
+            );
+            renderExpanded();
+
+            fireEvent.click(screen.getByTitle('More Options'));
+            fireEvent.click(screen.getByText('Delete Entry'));
+            fireEvent.click(screen.getByText(/confirm delete/i));
+            expect(await screen.findByText('Deleting...')).toBeInTheDocument();
+
+            fail(new Error('refused'));
+            await waitFor(() => expect(screen.queryByText('Deleting...')).not.toBeInTheDocument());
+            expect(mockOnEntryDeleted).not.toHaveBeenCalled();
+        });
+
         it('calls onEntryDeleted when deletion confirmed', async () => {
             vi.mocked(deleteEntry).mockResolvedValue(undefined as any);
             renderExpanded();

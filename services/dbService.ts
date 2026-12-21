@@ -436,64 +436,61 @@ export const getEntryImageForExport = async (
     }
 };
 
+/** How long a delete waits for the server before it counts as queued. */
+export const DELETE_ACK_WAIT_MS = 5000;
+
+/**
+ * Deletes an entry. Firestore removes it from the local cache at once and keeps the
+ * delete queued until the server confirms it, so on a slow or stalled connection this
+ * stops waiting after DELETE_ACK_WAIT_MS and the delete syncs later. Throws if the server
+ * refuses the delete within that time. The media files are removed in the background,
+ * once the delete is confirmed.
+ */
 export const deleteEntry = async (id: string): Promise<void> => {
     const user = await ensureAuth();
     if (!user) return;
+    const uid = user.uid;
 
-    const docRef = doc(db, 'users', user.uid, 'entries', id);
+    const deleted = deleteDoc(doc(db, 'users', uid, 'entries', id));
+    void deleted.then(
+        () => cleanUpDeletedEntry(uid, id),
+        (e) =>
+            logError(e instanceof Error ? e : new Error('Deleting an entry failed'), {
+                where: 'deleteEntry',
+                code: (e as { code?: string })?.code,
+            })
+    );
 
-    // 1. Get metadata to know what to clean up check
-    const snap = await getDoc(docRef);
-    const data = snap.exists() ? snap.data() : null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const waited = new Promise<void>((resolve) => {
+        timer = setTimeout(resolve, DELETE_ACK_WAIT_MS);
+    });
+    await Promise.race([deleted, waited]).finally(() => clearTimeout(timer));
+};
 
-    // 2. Delete Firestore Doc
-    await deleteDoc(docRef);
-
-    // 3. Delete from Storage if assets exist
-    if (!data) return;
-
+/** Removes what a deleted entry leaves behind. Never rejects. */
+const cleanUpDeletedEntry = async (uid: string, id: string): Promise<void> => {
     const deleteSafe = (path: string) =>
         deleteObject(ref(storage, path)).catch((e) => {
-            // Ignore 404s if they still happen
+            // Most entries have only some of these files.
             if (e.code !== 'storage/object-not-found') {
                 console.warn(`Failed to delete ${path}`, e);
             }
         });
 
-    const promises = [];
+    // Every possible file is tried: the entry's flags are not a reliable list of them.
+    await Promise.all([
+        deleteSafe(`users/${uid}/audio/${id}`),
+        deleteSafe(`users/${uid}/images/${id}_snapshot`),
+        deleteSafe(`users/${uid}/images/${id}_art`),
+        deleteSafe(imageThumbPath(uid, id, 'snapshot')),
+        deleteSafe(imageThumbPath(uid, id, 'art')),
+    ]);
 
-    // Always try the audio file: an entry can hold audio without `duration` or
-    // inputType 'audio' set. deleteSafe ignores a missing file.
-    promises.push(deleteSafe(`users/${user.uid}/audio/${id}`));
-
-    if (data.hasSnapshot) {
-        promises.push(deleteSafe(`users/${user.uid}/images/${id}_snapshot`));
-    }
-
-    if (data.hasGeneratedImage) {
-        promises.push(deleteSafe(`users/${user.uid}/images/${id}_art`));
-    }
-
-    // Thumbnails (a replaced image can leave one behind, so not tied to the image flags)
-    promises.push(deleteSafe(imageThumbPath(user.uid, id, 'snapshot')));
-    promises.push(deleteSafe(imageThumbPath(user.uid, id, 'art')));
-
-    await Promise.all(promises);
-
-    // 4. Clear coreProfile if no entries remain (prevents stale Mentor/Insights data)
+    // Clear coreProfile if no entries remain (prevents stale Mentor/Insights data)
     try {
-        const entriesRef = collection(db, 'users', user.uid, 'entries');
-        const remaining = await getDocs(entriesRef);
-        if (remaining.empty) {
-            const profileRef = doc(db, 'user_profiles', user.uid);
-            // Delete the entire profile document to ensure a clean slate
-            await deleteDoc(profileRef).catch((e) => {
-                console.error('[DeleteEntry] Failed to delete coreProfile doc:', e);
-                throw e; // Re-throw to ensure we know if it fails
-            });
-            if (import.meta.env.DEV)
-                console.log('[DeleteEntry] Successfully deleted user_profile document');
-        }
+        const remaining = await getDocs(collection(db, 'users', uid, 'entries'));
+        if (remaining.empty) await deleteDoc(doc(db, 'user_profiles', uid));
     } catch (e) {
         console.error('[DeleteEntry] Error cleaning up coreProfile:', e);
     }

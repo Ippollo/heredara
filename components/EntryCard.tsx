@@ -286,10 +286,12 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
                 return;
             }
             setIsMenuOpen(false);
+            setBusyLabel('Deleting...');
             try {
                 await deleteEntry(entry.id);
                 onEntryDeleted(entry.id);
             } catch {
+                setBusyLabel(null);
                 pushMessage('error', 'Could not delete entry.');
             }
         };
@@ -659,6 +661,7 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
                                         </button>
                                         <button
                                             type="button"
+                                            disabled={!!busyLabel}
                                             onClick={handleDelete}
                                             className={`w-full text-left px-4 py-3 text-xs font-bold flex items-center gap-2 border-t border-paper-100 transition-colors ${confirmEntryDelete ? 'bg-red-500 text-white hover:bg-red-600' : 'text-red-500 hover:bg-red-50'}`}
                                         >

@@ -59,6 +59,7 @@ import {
     getEntryImage,
     getEntryImageThumb,
     deleteEntry,
+    DELETE_ACK_WAIT_MS,
     deleteEntryImage,
     saveEntryImageThumb,
     saveSecuritySettings,
@@ -772,6 +773,48 @@ describe('dbService - deleteEntry', () => {
 
         const paths = vi.mocked(ref).mock.calls.map((c) => c[1]);
         expect(paths).toContain('users/test-user-123/audio/e1');
+    });
+
+    it('does not wait for the media files to be removed', async () => {
+        vi.mocked(deleteObject).mockReturnValue(new Promise(() => {}));
+
+        await expect(deleteEntry('e1')).resolves.toBeUndefined();
+        expect(deleteDoc).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops waiting when the server does not confirm, and keeps the media until it does', async () => {
+        vi.useFakeTimers();
+        try {
+            let confirm = () => {};
+            vi.mocked(deleteDoc).mockReturnValue(
+                new Promise<void>((resolve) => {
+                    confirm = resolve;
+                })
+            );
+            let done = false;
+            const result = deleteEntry('e1').then(() => {
+                done = true;
+            });
+
+            await vi.advanceTimersByTimeAsync(DELETE_ACK_WAIT_MS - 1);
+            expect(done).toBe(false);
+            await vi.advanceTimersByTimeAsync(1);
+            await result;
+            expect(deleteObject).not.toHaveBeenCalled();
+
+            confirm();
+            await vi.advanceTimersByTimeAsync(0);
+            expect(deleteObject).toHaveBeenCalled();
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('throws and keeps the media when the server refuses the delete', async () => {
+        vi.mocked(deleteDoc).mockRejectedValue(new Error('permission-denied'));
+
+        await expect(deleteEntry('e1')).rejects.toThrow('permission-denied');
+        expect(deleteObject).not.toHaveBeenCalled();
     });
 
     it('ignores a missing audio file', async () => {
