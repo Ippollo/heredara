@@ -105,6 +105,8 @@ describe('Settings, Privacy & Data: account deletion', () => {
         await waitFor(() => expect(finishAccountDeletion).toHaveBeenCalled());
     });
 
+    // The alert is always on the page, empty until there is an error, so these tests wait for
+    // its text and not for the element.
     it('stops at a failed re-authentication and deletes nothing', async () => {
         reauthenticateCurrentUser.mockRejectedValue(new Error('That password is not correct.'));
         const onDeletingChange = setup();
@@ -112,7 +114,9 @@ describe('Settings, Privacy & Data: account deletion', () => {
         typePassword('bad');
         submit();
 
-        expect(await screen.findByRole('alert')).toHaveTextContent('That password is not correct.');
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent('That password is not correct.')
+        );
         expect(deleteAccount).not.toHaveBeenCalled();
         expect(finishAccountDeletion).not.toHaveBeenCalled();
         expect(onDeletingChange).toHaveBeenLastCalledWith(false);
@@ -125,8 +129,10 @@ describe('Settings, Privacy & Data: account deletion', () => {
         typePassword('pw');
         submit();
 
-        expect(await screen.findByRole('alert')).toHaveTextContent(
-            'Your account could not be deleted.'
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent(
+                'Your account could not be deleted.'
+            )
         );
         expect(finishAccountDeletion).not.toHaveBeenCalled();
         expect(onDeletingChange).toHaveBeenLastCalledWith(false);
@@ -145,7 +151,9 @@ describe('Settings, Privacy & Data: account deletion', () => {
         typePassword('pw');
         submit();
 
-        expect(await screen.findByRole('alert')).toHaveTextContent(/confirm it is you again/i);
+        await waitFor(() =>
+            expect(screen.getByRole('alert')).toHaveTextContent(/confirm it is you again/i)
+        );
         expect(screen.getByLabelText(/account password/i)).toHaveValue('');
         expect(finishAccountDeletion).not.toHaveBeenCalled();
 
