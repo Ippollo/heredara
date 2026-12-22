@@ -5,6 +5,7 @@
 import React, { useRef } from 'react';
 import { JournalEntry, MemoryScapeMedium } from '../../types';
 import { Palette, Upload, Trash2, Check, Undo2 } from 'lucide-react';
+import { useAiAccess } from '../../hooks/useAiAccess';
 import { getConfigBoolean } from '../../services/firebaseConfig';
 import { EarthyDreamFlow } from '../ProcessingAnimations';
 import MemoryScapeControls from '../MemoryScapeControls';
@@ -41,6 +42,8 @@ const EntryImagePanel: React.FC<EntryImagePanelProps> = ({
 }) => {
     const fileInputRef = useRef<HTMLInputElement>(null);
     const canCreateImage = getConfigBoolean('feature_memory_scape_enabled');
+    // Only a definite "no" counts; while loading or unknown the button works as usual.
+    const waitlisted = useAiAccess().allowed === false;
 
     return (
         <div className="md:w-[280px] shrink-0 flex flex-col gap-4">
@@ -125,11 +128,11 @@ const EntryImagePanel: React.FC<EntryImagePanelProps> = ({
                     <MemoryScapeControls
                         medium={medium}
                         onChange={onSetMedium}
-                        disabled={isGeneratingArt}
+                        disabled={isGeneratingArt || waitlisted}
                     />
                     <button
                         onClick={onGenerateArt}
-                        disabled={isGeneratingArt}
+                        disabled={isGeneratingArt || waitlisted}
                         className="w-full py-2 bg-brand-600 text-white text-xs font-bold uppercase tracking-wider rounded-lg hover:bg-brand-700 transition-colors disabled:opacity-50"
                     >
                         {isGeneratingArt
@@ -138,6 +141,12 @@ const EntryImagePanel: React.FC<EntryImagePanelProps> = ({
                               ? 'Regenerate image'
                               : 'Create image'}
                     </button>
+                    {waitlisted && (
+                        <p className="text-xs text-brand-600 text-center">
+                            Image creation turns on when you&rsquo;re invited to the AI features.
+                            You can still upload a photo.
+                        </p>
+                    )}
                 </div>
             )}
             <input

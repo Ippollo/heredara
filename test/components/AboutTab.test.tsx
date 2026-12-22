@@ -1,6 +1,6 @@
 /**
- * The About tab shows the app name and version, and has no feedback link
- * (the placeholder Google Form link was removed).
+ * The About tab shows the app name and version, and a feedback link that opens an email
+ * (it replaced a placeholder Google Form link).
  */
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
@@ -15,11 +15,13 @@ describe('AboutTab', () => {
         expect(screen.getByText(`Version ${version}`)).toBeInTheDocument();
     });
 
-    it('has no "Send Feedback" link', () => {
+    it('links feedback to an email draft that carries only the app version', () => {
         render(<AboutTab />);
 
-        expect(screen.queryByText('Send Feedback')).not.toBeInTheDocument();
-        expect(screen.queryByRole('link', { name: /feedback/i })).not.toBeInTheDocument();
+        const href = screen.getByRole('link', { name: 'Send feedback' }).getAttribute('href');
+        expect(decodeURIComponent(href ?? '')).toBe(
+            `mailto:hello@heredara.com?subject=Heredara feedback (version ${version})`
+        );
     });
 
     it('has no link to the placeholder form', () => {

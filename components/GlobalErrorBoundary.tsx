@@ -6,7 +6,8 @@
 
 import React from 'react';
 import { ErrorBoundary } from '@sentry/react';
-import { AlertTriangle, RefreshCw, Copy, Check } from 'lucide-react';
+import { AlertTriangle, RefreshCw, Copy, Check, Mail } from 'lucide-react';
+import { feedbackHref } from '../services/utils/feedback';
 
 interface GlobalErrorBoundaryProps {
     children: React.ReactNode;
@@ -82,6 +83,14 @@ UserAgent: ${navigator.userAgent}
                             </>
                         )}
                     </button>
+
+                    <a
+                        href={feedbackHref}
+                        className="w-full flex items-center justify-center gap-2 text-brand-700 py-3 px-4 rounded-xl font-medium hover:bg-brand-50 transition-colors"
+                    >
+                        <Mail className="w-4 h-4" />
+                        Send feedback
+                    </a>
                 </div>
 
                 {/* Error Details (collapsed) */}

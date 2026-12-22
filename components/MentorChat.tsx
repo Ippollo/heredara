@@ -11,6 +11,7 @@ import { Bookmark } from 'lucide-react';
 // Hooks
 import { usePinnedInsights } from '../hooks/usePinnedInsights';
 import { useMentorChat } from '../hooks/useMentorChat';
+import { useAiAccess } from '../hooks/useAiAccess';
 
 // Sub-components
 import { MentorHeader, MentorMessageList, MentorInputArea, PinnedInsightsDrawer } from './mentor';
@@ -38,6 +39,9 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
     // Initialize hooks
     const pinnedInsights = usePinnedInsights();
     const { confirm, confirmDialog } = useConfirm();
+
+    // Only a definite "no" counts; while loading or unknown the chat works as usual.
+    const waitlisted = useAiAccess().allowed === false;
 
     const mentorChat = useMentorChat({
         authorName: voiceSettings?.authorName,
@@ -111,7 +115,12 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
             <div className="flex-1 flex flex-col min-h-[350px] shadow-2xl rounded-3xl overflow-hidden relative transition-all duration-500 border bg-white border-brand-100 shadow-brand-100/50">
                 {/* Messages */}
                 <MentorMessageList
-                    messages={mentorChat.messages}
+                    messages={
+                        // The greeting asks for a reply a waitlisted user can't send.
+                        waitlisted
+                            ? mentorChat.messages.filter((m) => m.id !== 'intro')
+                            : mentorChat.messages
+                    }
                     pinnedIds={pinnedInsights.pinnedIds}
                     onPinMessage={pinnedInsights.togglePin}
                     isTyping={mentorChat.isTyping}
@@ -124,6 +133,7 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
                     onInputChange={setInputText}
                     onSend={handleSendMessage}
                     isTyping={mentorChat.isTyping}
+                    waitlisted={waitlisted}
                 />
             </div>
 

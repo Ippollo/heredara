@@ -11,6 +11,9 @@ vi.mock('../../services/dbService', () => ({
 vi.mock('../../contexts/JournalContext', () => ({
     useJournal: () => ({ entries: [] as unknown[], voiceSettings: {} }),
 }));
+vi.mock('../../hooks/useAiAccess', () => ({
+    useAiAccess: () => ({ allowed: true, enforced: true, loading: false }),
+}));
 vi.mock('../../hooks/usePinnedInsights', () => ({
     usePinnedInsights: () => ({ showToast: false, pinnedInsights: [] as unknown[] }),
 }));
