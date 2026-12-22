@@ -1,5 +1,7 @@
 import React from 'react';
+import { Mail } from 'lucide-react';
 import { HeredaraLogo } from '../HeredaraLogo';
+import { FEEDBACK_EMAIL, feedbackHref } from '../../services/utils/feedback';
 import { version } from '../../package.json';
 
 const AboutTab: React.FC = () => {
@@ -10,6 +12,17 @@ const AboutTab: React.FC = () => {
             </div>
             <h3 className="text-3xl font-serif font-bold text-brand-900 mb-2">Heredara</h3>
             <p className="text-brand-600 font-medium mb-8">Version {version}</p>
+
+            <a
+                href={feedbackHref}
+                className="inline-flex items-center gap-2 min-h-11 px-5 py-2.5 rounded-xl bg-brand-600 text-white text-sm font-bold hover:bg-brand-700 transition-colors"
+            >
+                <Mail className="w-4 h-4" aria-hidden="true" />
+                Send feedback
+            </a>
+            <p className="text-brand-600 text-sm mt-3 mb-8">
+                Found a problem or have an idea? Email {FEEDBACK_EMAIL}.
+            </p>
 
             <div className="max-w-md text-gray-500 text-sm leading-relaxed space-y-4">
                 <p>

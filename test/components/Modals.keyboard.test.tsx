@@ -157,7 +157,7 @@ describe('AuthModal keyboard', () => {
     it('is a labelled modal dialog and closes on Escape', () => {
         const onClose = vi.fn();
         render(<AuthModal isOpen onClose={onClose} />);
-        expect(screen.getByRole('dialog', { name: 'Welcome Back' })).toHaveAttribute(
+        expect(screen.getByRole('dialog', { name: 'Welcome to Heredara' })).toHaveAttribute(
             'aria-modal',
             'true'
         );

@@ -152,7 +152,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                             {view === 'reset'
                                 ? 'Reset Password'
                                 : mode === 'signin'
-                                  ? 'Welcome Back'
+                                  ? 'Welcome to Heredara'
                                   : 'Create Account'}
                         </h2>
                         <p className="text-brand-200 text-sm">

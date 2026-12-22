@@ -10,6 +10,8 @@ interface MentorInputAreaProps {
     onInputChange: (value: string) => void;
     onSend: () => void;
     isTyping: boolean;
+    /** No AI access yet: a note replaces the input. */
+    waitlisted?: boolean;
 }
 
 const MentorInputArea: React.FC<MentorInputAreaProps> = ({
@@ -17,6 +19,7 @@ const MentorInputArea: React.FC<MentorInputAreaProps> = ({
     onInputChange,
     onSend,
     isTyping,
+    waitlisted = false,
 }) => {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -40,6 +43,17 @@ const MentorInputArea: React.FC<MentorInputAreaProps> = ({
         },
         [onSend]
     );
+
+    if (waitlisted) {
+        return (
+            <div className="p-6 bg-white border-t border-paper-300">
+                <p role="status" className="max-w-md mx-auto text-center text-sm text-brand-800">
+                    You&rsquo;re on the waitlist for AI features. The Mentor will turn on when
+                    you&rsquo;re invited. Entries you record now will be here for it to reflect on.
+                </p>
+            </div>
+        );
+    }
 
     return (
         <div className="p-4 sm:p-6 bg-white border-t border-paper-300">
