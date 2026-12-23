@@ -24,7 +24,7 @@ export function AppLayout({
     children,
 }: AppLayoutProps) {
     return (
-        <div className="flex h-screen bg-brand-50/30 text-brand-900 font-sans overflow-hidden">
+        <div className="flex h-dvh bg-brand-50/30 text-brand-900 font-sans overflow-hidden">
             <Sidebar
                 view={view}
                 setView={setView}
