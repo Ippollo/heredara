@@ -31,7 +31,7 @@ const show = async () => {
 };
 const notice = () => screen.queryByRole('status');
 const resend = async () => {
-    fireEvent.click(screen.getByRole('button', { name: 'Resend link' }));
+    fireEvent.click(screen.getByRole('button', { name: /^(Send|Resend) link$/ }));
     await settle();
 };
 const look = async (event: 'focus' | 'visibilitychange') => {
@@ -71,6 +71,7 @@ describe('ConfirmEmailBanner', () => {
         mocks.wasSent.mockResolvedValue(true);
         await show();
         expect(notice()).toHaveTextContent('Check your inbox for the link.');
+        expect(screen.getByRole('button', { name: 'Resend link' })).toBeInTheDocument();
     });
 
     it('disables Resend while sending, then says it was sent', async () => {
@@ -78,7 +79,7 @@ describe('ConfirmEmailBanner', () => {
         mocks.resend.mockReturnValue(new Promise<void>((resolve) => (done = resolve)));
         await show();
         await resend();
-        expect(screen.getByRole('button', { name: 'Resend link' })).toBeDisabled();
+        expect(screen.getByRole('button', { name: 'Send link' })).toBeDisabled();
         await act(async () => done());
         expect(screen.getByRole('button', { name: 'Resend link' })).toBeEnabled();
         expect(notice()).toHaveTextContent('Link sent. Check your inbox and spam folder.');

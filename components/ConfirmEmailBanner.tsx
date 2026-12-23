@@ -128,7 +128,7 @@ const Notice: React.FC<{ user: User }> = ({ user }) => {
                     disabled={sending}
                     className="min-h-11 -mb-2 font-bold text-brand-600 underline underline-offset-4 decoration-brand-200 hover:text-brand-800 disabled:opacity-60"
                 >
-                    Resend link
+                    {sentBefore || result?.ok ? 'Resend link' : 'Send link'}
                 </button>
             </div>
             <button
