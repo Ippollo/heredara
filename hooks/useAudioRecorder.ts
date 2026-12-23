@@ -31,6 +31,7 @@ import {
     expectEntrySave,
     markSessionAbandoned,
 } from '../services/recordingSessionStore';
+import { reportFailure } from '../services/failureReport';
 import { useRecordingProtection } from './useRecordingProtection';
 
 /** How often MediaRecorder hands over a chunk, and so the most a crash can lose. */
@@ -113,6 +114,7 @@ export function useAudioRecorder({
     const persistRef = useRef(false);
     const chunkSeqRef = useRef(0);
     const writeChainRef = useRef<Promise<unknown>>(Promise.resolve());
+    const backupReportedRef = useRef(false);
 
     // How the current recording ends: normally, discarded, or abandoned (unmounted).
     const endModeRef = useRef<'save' | 'discard' | 'abandon'>('save');
@@ -153,6 +155,11 @@ export function useAudioRecorder({
         writeChainRef.current = writeChainRef.current.then(write).catch((err) => {
             // Quota or a closed database: keep recording in memory, stop backing up.
             console.warn('Recording backup failed; continuing without it', err);
+            // Once per recording: the writes still queued tend to fail the same way.
+            if (!backupReportedRef.current) {
+                backupReportedRef.current = true;
+                reportFailure('Recording backup', 'write', err, { level: 'warning' });
+            }
             persistRef.current = false;
         });
         return writeChainRef.current;
@@ -299,6 +306,7 @@ export function useAudioRecorder({
             chunkSeqRef.current = 0;
             persistRef.current = false;
             writeChainRef.current = Promise.resolve();
+            backupReportedRef.current = false;
             if (userId) {
                 queueWrite(async () => {
                     persistRef.current = await beginSession({
@@ -450,6 +458,7 @@ export function useAudioRecorder({
             startTimer();
         } catch (err) {
             console.error('Error accessing microphone:', err);
+            reportFailure('Microphone', 'startRecording', err);
             releaseResources();
             onError?.('Could not access microphone. Please check permissions.');
         }

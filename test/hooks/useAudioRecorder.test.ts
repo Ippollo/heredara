@@ -10,6 +10,10 @@ import {
     setRecordingSessionBackend,
     type RecordingSessionBackend,
 } from '../../services/recordingSessionStore';
+import * as Sentry from '@sentry/react';
+import { captured, reportsOf, SECRET } from '../utils/sentryCapture';
+
+vi.mock('@sentry/react', () => ({ captureException: vi.fn() }));
 
 /** MediaRecorder stand-in that fires events asynchronously, like the real one. */
 class TestRecorder {
@@ -113,6 +117,7 @@ describe('useAudioRecorder', () => {
         confirmSaveSilent = undefined;
         confirmKeepShort = undefined;
         vi.spyOn(window, 'alert').mockImplementation(() => {});
+        vi.mocked(Sentry.captureException).mockClear();
     });
 
     afterEach(() => {
@@ -427,6 +432,59 @@ describe('useAudioRecorder', () => {
             const [after] = await backend.listSessions('user-a');
             expect(after.heartbeatAt).toBe(0);
             expect(await findRecoverableSessions('user-a')).toHaveLength(1);
+        });
+    });
+
+    describe('failure reports', () => {
+        const capture = () => Sentry.captureException as unknown as Mock;
+
+        /** The next getUserMedia call fails with this error name. */
+        const refuseMicrophone = (name: string) =>
+            vi
+                .spyOn(navigator.mediaDevices, 'getUserMedia')
+                .mockRejectedValueOnce(new DOMException(SECRET, name));
+
+        it('reports a microphone that will not start, once', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            refuseMicrophone('NotReadableError');
+
+            await start(render());
+
+            expect(reportsOf(capture()).map((r) => [r.message, r.level])).toEqual([
+                ['Microphone failed: startRecording (NotReadableError)', 'error'],
+            ]);
+            expect(captured(capture())).not.toContain(SECRET);
+            expect(onError).toHaveBeenCalledWith(
+                'Could not access microphone. Please check permissions.'
+            );
+        });
+
+        it('does not report a refused permission', async () => {
+            vi.spyOn(console, 'error').mockImplementation(() => {});
+            refuseMicrophone('NotAllowedError');
+
+            await start(render());
+
+            expect(capture()).not.toHaveBeenCalled();
+            expect(onError).toHaveBeenCalledTimes(1);
+        });
+
+        it('warns once per recording when the backup cannot be written', async () => {
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.spyOn(backend, 'appendChunk').mockRejectedValue(
+                new DOMException(SECRET, 'QuotaExceededError')
+            );
+            const hook = render();
+            await start(hook);
+
+            latest().emit('one');
+            latest().emit('two');
+            await settle();
+
+            expect(reportsOf(capture()).map((r) => [r.message, r.level])).toEqual([
+                ['Recording backup failed: write (QuotaExceededError)', 'warning'],
+            ]);
+            expect(captured(capture())).not.toContain(SECRET);
         });
     });
 });
