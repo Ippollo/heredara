@@ -5,6 +5,9 @@ import {
     signInWithGoogle,
     logoutUser,
     sendPasswordReset,
+    resendVerificationEmail,
+    reloadEmailVerified,
+    wasVerificationSent,
 } from '../../services/authService';
 import * as firebaseAuth from 'firebase/auth';
 import * as firebaseConfig from '../../services/firebaseConfig';
@@ -16,6 +19,7 @@ vi.mock('firebase/auth', () => ({
     signInWithPopup: vi.fn(),
     signOut: vi.fn(),
     sendPasswordResetEmail: vi.fn(),
+    sendEmailVerification: vi.fn(),
     // Vitest 4: a constructor mock needs a function (not arrow) implementation
     GoogleAuthProvider: vi.fn(function (this: any) {
         this.providerId = 'google.com';
@@ -27,6 +31,11 @@ const announceSignOutEffects = vi.fn();
 vi.mock('../../services/accountService', () => ({
     clearDeviceAfterSignOut: (...a: unknown[]) => clearDeviceAfterSignOut(...a),
     announceSignOutEffects: (...a: unknown[]) => announceSignOutEffects(...a),
+}));
+
+const logWarning = vi.fn();
+vi.mock('../../services/loggingService', () => ({
+    logWarning: (...a: unknown[]) => logWarning(...a),
 }));
 
 // Mock Firebase config
@@ -88,6 +97,83 @@ describe('authService', () => {
             vi.mocked(firebaseAuth.createUserWithEmailAndPassword).mockRejectedValue(authError);
 
             await expect(signUpWithEmail('invalid-email', 'password123')).rejects.toThrow();
+        });
+    });
+
+    describe('email verification', () => {
+        const signUpAs = (uid: string) => {
+            const user = { ...mockUser, uid };
+            vi.mocked(firebaseAuth.createUserWithEmailAndPassword).mockResolvedValue({
+                user,
+            } as any);
+            return user;
+        };
+
+        it('sends a link to a new email user', async () => {
+            const user = signUpAs('v1');
+            vi.mocked(firebaseAuth.sendEmailVerification).mockResolvedValue(undefined);
+
+            await signUpWithEmail('test@example.com', 'password123');
+
+            expect(firebaseAuth.sendEmailVerification).toHaveBeenCalledWith(user);
+            expect(await wasVerificationSent('v1')).toBe(true);
+        });
+
+        it('resolves the sign-up without waiting for the send', async () => {
+            const user = signUpAs('v2');
+            vi.mocked(firebaseAuth.sendEmailVerification).mockReturnValue(new Promise(() => {}));
+
+            await expect(signUpWithEmail('test@example.com', 'password123')).resolves.toEqual(user);
+        });
+
+        it('still signs up when sending fails, logging only the code', async () => {
+            const user = signUpAs('v3');
+            vi.mocked(firebaseAuth.sendEmailVerification).mockRejectedValue(
+                Object.assign(new Error('test@example.com'), { code: 'auth/too-many-requests' })
+            );
+
+            await expect(signUpWithEmail('test@example.com', 'password123')).resolves.toEqual(user);
+
+            expect(await wasVerificationSent('v3')).toBe(false);
+            expect(logWarning).toHaveBeenCalledWith('Email verification send failed', {
+                code: 'auth/too-many-requests',
+            });
+        });
+
+        it('sends nothing for a Google sign-up', async () => {
+            vi.mocked(firebaseAuth.signInWithPopup).mockResolvedValue({ user: mockUser } as any);
+            await signInWithGoogle();
+            expect(firebaseAuth.sendEmailVerification).not.toHaveBeenCalled();
+        });
+
+        it('resends to the signed-in user, and rejects with the Firebase error', async () => {
+            const user = { uid: 'v4' };
+            (firebaseConfig.auth as any).currentUser = user;
+            const err = Object.assign(new Error('x'), { code: 'auth/network-request-failed' });
+            vi.mocked(firebaseAuth.sendEmailVerification).mockRejectedValueOnce(err);
+            await expect(resendVerificationEmail()).rejects.toBe(err);
+            expect(await wasVerificationSent('v4')).toBe(false);
+
+            vi.mocked(firebaseAuth.sendEmailVerification).mockResolvedValue(undefined);
+            await resendVerificationEmail();
+            expect(firebaseAuth.sendEmailVerification).toHaveBeenLastCalledWith(user);
+            expect(await wasVerificationSent('v4')).toBe(true);
+            (firebaseConfig.auth as any).currentUser = null;
+        });
+
+        it('reloads the user before reporting whether the email is verified', async () => {
+            const user = {
+                emailVerified: false,
+                reload: vi.fn(async () => {
+                    user.emailVerified = true;
+                }),
+            };
+            (firebaseConfig.auth as any).currentUser = user;
+            await expect(reloadEmailVerified()).resolves.toBe(true);
+            expect(user.reload).toHaveBeenCalled();
+
+            (firebaseConfig.auth as any).currentUser = null;
+            await expect(reloadEmailVerified()).resolves.toBe(false);
         });
     });
 

@@ -3,6 +3,7 @@ import {
     signInWithEmailAndPassword,
     signOut,
     sendPasswordResetEmail,
+    sendEmailVerification,
     signInWithPopup,
     reauthenticateWithCredential,
     reauthenticateWithPopup,
@@ -27,13 +28,66 @@ const withErrorHandling = async <T>(operation: () => Promise<T>, context: string
     }
 };
 
+// --- Email verification ---
+// Nothing waits on a confirmed address; it only lets invites and reset emails arrive.
+
+// Per uid: whether a verification link was sent in this page session.
+const verificationSends = new Map<string, Promise<boolean>>();
+
+const sendVerification = (user: User): Promise<void> => {
+    const send = (async () => {
+        try {
+            await sendEmailVerification(user);
+        } catch (error) {
+            // The code only: never the address.
+            logWarning('Email verification send failed', {
+                code: (error as { code?: string } | null)?.code,
+            });
+            throw error;
+        }
+    })();
+    const earlier = verificationSends.get(user.uid) ?? Promise.resolve(false);
+    verificationSends.set(
+        user.uid,
+        send.then(
+            () => true,
+            () => earlier
+        )
+    );
+    return send;
+};
+
+/** True once a link has been sent to this user since the page loaded. */
+export const wasVerificationSent = (uid: string): Promise<boolean> =>
+    verificationSends.get(uid) ?? Promise.resolve(false);
+
+/** Sends the signed-in user a new verification link. Rejects with Firebase's error. */
+export const resendVerificationEmail = async (): Promise<void> => {
+    const user = auth.currentUser;
+    if (!user) throw new Error('Not signed in');
+    await sendVerification(user);
+};
+
+/**
+ * Re-reads the signed-in user (the link is opened elsewhere) and returns whether the
+ * email is verified. Firebase updates the User object in place.
+ */
+export const reloadEmailVerified = async (): Promise<boolean> => {
+    const user = auth.currentUser;
+    if (!user) return false;
+    await user.reload();
+    return user.emailVerified;
+};
+
 // --- Auth Actions ---
 
 export const signUpWithEmail = (email: string, pass: string): Promise<User> =>
-    withErrorHandling(
-        async () => (await createUserWithEmailAndPassword(auth, email, pass)).user,
-        'Error signing up'
-    );
+    withErrorHandling(async () => {
+        const { user } = await createUserWithEmailAndPassword(auth, email, pass);
+        // Not awaited: a slow or failed email never delays or fails the sign-up.
+        void sendVerification(user).catch(() => {});
+        return user;
+    }, 'Error signing up');
 
 export const signInWithEmail = (email: string, pass: string): Promise<User> =>
     withErrorHandling(

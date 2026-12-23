@@ -40,6 +40,13 @@ vi.mock('../../services/geminiService', () => ({
     getBiographerAnalysis: mocks.getBiographerAnalysis,
 }));
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: () => ({ user: { uid: 'u1' } }) }));
+
+// The email notice on Home imports the auth service; this user has no providers to show it for.
+vi.mock('../../services/authService', () => ({
+    reloadEmailVerified: vi.fn(),
+    resendVerificationEmail: vi.fn(),
+    wasVerificationSent: vi.fn(),
+}));
 vi.mock('../../components/StatusIndicator', () => ({
     useStatus: () => ({ pushMessage: vi.fn() }),
 }));

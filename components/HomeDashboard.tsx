@@ -3,6 +3,7 @@ import { ArrowRight, Calendar, Feather, Sparkles, BookOpen } from 'lucide-react'
 import Recorder from './Recorder';
 import LoadFailedNotice from './LoadFailedNotice';
 import AiWaitlistBanner from './AiWaitlistBanner';
+import ConfirmEmailBanner from './ConfirmEmailBanner';
 import { useJournal } from '../contexts/JournalContext';
 import { STATIC_PROMPTS, fromBiographerResponse, pickDailyPrompt } from '../services/promptCatalog';
 import { JournalEntry, Prompt } from '../types';
@@ -170,10 +171,11 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
     );
 
     return (
-        <div className="h-full w-full flex flex-col p-4 md:p-6 lg:p-8 overflow-y-auto lg:overflow-hidden scrollbar-hide">
+        <div className="h-full w-full flex flex-col p-4 md:p-6 lg:p-8 overflow-y-auto scrollbar-hide">
             {/* Below lg the page scrolls, so this grows with its content (min-h-full and
                 shrink-0, not h-full): pb-20 then clears the phone's bottom bar instead of the
-                last card sitting under it. From lg the dashboard fits the screen as before. */}
+                last card sitting under it. From lg the dashboard fits the screen, and scrolls only
+                when it can't (a short window with both notices showing). */}
             <div className="max-w-6xl mx-auto w-full min-h-full shrink-0 lg:shrink lg:h-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-0">
                 {/* GREETING HEADER */}
                 <div className="shrink-0 animate-in fade-in slide-in-from-top-4 duration-700">
@@ -190,6 +192,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </div>
 
                 <AiWaitlistBanner />
+                <ConfirmEmailBanner />
 
                 {/* MAIN CONTENT AREA */}
                 <div className="flex-1 min-h-0 flex flex-col gap-6 lg:gap-8">

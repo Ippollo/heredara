@@ -134,8 +134,10 @@ function App() {
         if (window.history.state?.view === view) return;
         const url = `/${view === 'home' ? '' : view}`;
         if (isFirstSync.current) {
-            // The page just loaded: tag its own entry (and tidy an unknown path).
-            window.history.replaceState({ view }, '', url);
+            // The page just loaded: tag its own entry (and tidy an unknown path). The
+            // query and hash stay, so ?signup=1 survives until the sign-in gate reads it.
+            const { search, hash } = window.location;
+            window.history.replaceState({ view }, '', `${url}${search}${hash}`);
         } else {
             window.history.pushState({ view }, '', url);
         }
@@ -144,6 +146,20 @@ function App() {
     useEffect(() => {
         isFirstSync.current = false;
     }, []);
+
+    // ?signup=1 opens Create Account at the sign-in gate. Once signed in it is removed,
+    // so signing out later opens sign-in. Declared after the history sync above.
+    useEffect(() => {
+        if (!user || portalAccessKey) return;
+        const url = new URL(window.location.href);
+        if (!url.searchParams.has('signup')) return;
+        url.searchParams.delete('signup');
+        window.history.replaceState(
+            window.history.state,
+            '',
+            `${url.pathname}${url.search}${url.hash}`
+        );
+    }, [user, portalAccessKey]);
 
     // Re-read the stored core profile when navigating to insights
     useEffect(() => {
@@ -211,12 +227,13 @@ function App() {
 
     // AUTH GATE: Require login before accessing the app
     if (!user) {
+        const wantsSignup = new URLSearchParams(window.location.search).get('signup') === '1';
         return (
             <div className="flex h-screen items-center justify-center bg-brand-50/30">
                 <AuthModal
                     isOpen={true}
                     onClose={() => {}}
-                    initialMode="signin"
+                    initialMode={wantsSignup ? 'signup' : 'signin'}
                     hideCloseButton={true}
                     notice={accountDeleted ? 'Your account was deleted.' : undefined}
                 />
