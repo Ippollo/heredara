@@ -61,7 +61,7 @@ const codeIs = (error: CodedError, name: string) =>
     error.code === name || error.code === `functions/${name}`;
 
 /** The error in the cause chain that carries the given code, if any. */
-function findByCode(error: unknown, name: string): CodedError | null {
+export function findByCode(error: unknown, name: string): CodedError | null {
     let current: unknown = error;
     for (let depth = 0; depth < 6 && current && typeof current === 'object'; depth++) {
         const candidate = current as CodedError;

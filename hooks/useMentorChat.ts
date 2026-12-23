@@ -10,6 +10,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { auth } from '../services/firebaseConfig';
 import { getUsageLimitMessage } from '../services/usageLimitMessage';
 import { loadMentorChat, saveMentorChat, clearMentorChat } from '../services/unsavedWork';
+import { reportFailure } from '../services/failureReport';
 
 export interface ChatMessage {
     id: string;
@@ -95,7 +96,13 @@ export function useMentorChat({ authorName }: UseMentorChatOptions) {
                 ]);
 
                 // Runs server-side; the API key never reaches the browser.
-                const { mentorChat } = await import('../services/geminiService');
+                // A failed call is reported by geminiService; only a failed load is reported here.
+                const { mentorChat } = await import('../services/geminiService').catch(
+                    (loadError: unknown) => {
+                        reportFailure('Mentor', 'load', loadError);
+                        throw loadError;
+                    }
+                );
                 const replyText = await mentorChat(history, inputText);
 
                 setMessages((prev) =>

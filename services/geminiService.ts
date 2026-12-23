@@ -16,6 +16,7 @@ import { blobToBase64 } from './audioUtils';
 import { processAIRequest } from './firebaseConfig';
 import { HttpsCallableResult } from 'firebase/functions';
 import { isUsageLimitError } from './usageLimitMessage';
+import { reportFailure } from './failureReport';
 
 // Every action that runs a model waits as long as the function may run (540 s). Giving up sooner leaves the server call
 // running and counted against the daily cap, and Try again would pay for a second one.
@@ -28,18 +29,20 @@ export const callCloudFunction = async <T>(
     timeoutMs: number = 15000
 ): Promise<T> => {
     let timer: ReturnType<typeof setTimeout> | undefined;
+    const startedAt = Date.now();
+    // Names the failures that carry no error code of their own, for the report.
+    let failureCode: string | undefined;
     try {
         // Create a timeout promise
         const timeout = new Promise<never>((_, reject) => {
-            timer = setTimeout(
-                () =>
-                    reject(
-                        new Error(
-                            'This is taking too long. Check your connection and try again in a moment.'
-                        )
-                    ),
-                timeoutMs
-            );
+            timer = setTimeout(() => {
+                failureCode = 'client-timeout';
+                reject(
+                    new Error(
+                        'This is taking too long. Check your connection and try again in a moment.'
+                    )
+                );
+            }, timeoutMs);
         });
 
         // Race between the actual request and the timeout
@@ -50,12 +53,18 @@ export const callCloudFunction = async <T>(
 
         const result = response.data;
         if (!result.success) {
+            failureCode = 'unsuccessful-result';
             throw new Error(result.error || 'Cloud Function returned error');
         }
         return result.data;
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error';
         console.error(`Cloud Function Error (${action}):`, message);
+        // The one report of an AI failure: callers must not report it again.
+        reportFailure('AI call', action, error, {
+            code: failureCode,
+            durationSeconds: Math.round((Date.now() - startedAt) / 1000),
+        });
         throw error;
     } finally {
         clearTimeout(timer);

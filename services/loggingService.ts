@@ -25,6 +25,14 @@ export const isFirestoreStreamAbort = (reason: unknown): boolean => {
     return typeof stack === 'string' && FIRESTORE_FRAME.test(stack);
 };
 
+/**
+ * Drops breadcrumbs that could carry journal text: console output (logged errors quote
+ * server messages) and clicks or typing (the recorded element path includes aria-label,
+ * title and alt text).
+ */
+export const scrubBreadcrumb = <T extends { category?: string }>(breadcrumb: T): T | null =>
+    breadcrumb.category === 'console' || breadcrumb.category?.startsWith('ui.') ? null : breadcrumb;
+
 // Initialize Sentry - call this ONCE at app startup
 export const initLogging = () => {
     if (typeof window !== 'undefined') {
@@ -62,6 +70,8 @@ export const initLogging = () => {
             return event;
         },
 
+        beforeBreadcrumb: scrubBreadcrumb,
+
         // Ignore noisy errors
         ignoreErrors: [
             'ResizeObserver loop limit exceeded',
@@ -79,11 +89,8 @@ export const logError = (error: Error | string, context?: Record<string, any>) =
 
     console.error('[Error]', errorObj.message, context);
 
-    if (context) {
-        Sentry.setContext('custom', context);
-    }
-
-    Sentry.captureException(errorObj);
+    // The context goes on this event only, not on every later one.
+    Sentry.captureException(errorObj, context ? { contexts: { custom: context } } : undefined);
 };
 
 /**

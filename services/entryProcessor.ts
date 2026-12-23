@@ -9,6 +9,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { AiResponse, JournalEntry, ProcessingStage } from '../types';
 import { saveEntry } from './dbService';
 import { recordEntryIdForBlob } from './recordingSessionStore';
+import { reportFailure } from './failureReport';
 import {
     AI_WAITLIST_BASE_MESSAGE,
     getUsageLimitMessage,
@@ -96,6 +97,16 @@ export function clearPendingResults(): void {
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
+
+/** A save made by "Try again": reports a failure, then lets the caller handle it. */
+async function saveOnRetry(entry: JournalEntry, action: string): Promise<void> {
+    try {
+        await saveWithRetry(entry);
+    } catch (error) {
+        reportFailure('Save', action, error, { retry: true });
+        throw error;
+    }
+}
 
 /** Saves an entry, retrying with backoff. Throws the last error if every attempt fails. */
 export async function saveWithRetry(entry: JournalEntry): Promise<void> {
@@ -221,7 +232,10 @@ export async function processNewEntry(
             () => {
                 initialSaved = true;
             },
-            (err) => console.warn('Initial save failed, proceeding with analysis', err)
+            (err) => {
+                console.warn('Initial save failed, proceeding with analysis', err);
+                reportFailure('Save', 'initialSave', err);
+            }
         );
 
         if (isAudio) {
@@ -276,6 +290,7 @@ export async function processNewEntry(
             await saveWithRetry(keepAudio ? { ...failed, audioBlob: input as Blob } : failed);
         } catch (saveError) {
             console.error('Could not store the failed state', saveError);
+            reportFailure('Save', 'failedState', saveError);
         }
         callbacks.setEntries((prev) =>
             prev.map((e) =>
@@ -306,6 +321,7 @@ export async function processNewEntry(
         // The analysis is good; only the save failed. Keep the result so Try again can
         // save it without running the AI again.
         console.error('Final save failed after analysis', error);
+        reportFailure('Save', 'finalSave', error);
         const kept = keepAudio ? { ...analyzed, audioBlob: input as Blob } : analyzed;
         pendingResults.set(tempId, kept);
         const failedSave = toFailedEntry(analyzed, SAVE_FAILED_MESSAGE);
@@ -359,7 +375,7 @@ export async function retryFailedEntry(
         let transcription = entry.transcription?.trim() ? entry.transcription : '';
         if (!transcription) {
             // A recording still only in memory (its first save failed) is uploaded first.
-            if (entry.audioBlob) await saveWithRetry(entry);
+            if (entry.audioBlob) await saveOnRetry(entry, 'initialSave');
             transcription = await transcribeStored(gemini, entry.id);
             base = toFailedEntry(
                 { ...entry, audioBlob: undefined, transcription },
@@ -377,7 +393,7 @@ export async function retryFailedEntry(
         finalEntry = applyAnalysis(base, { ...analysis, transcription });
     }
 
-    await saveWithRetry(finalEntry);
+    await saveOnRetry(finalEntry, 'finalSave');
     pendingResults.delete(entry.id);
     return stripBlobs(finalEntry);
 }
