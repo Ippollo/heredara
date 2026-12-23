@@ -162,6 +162,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                   ? 'Sign in to access your journal.'
                                   : 'Join Heredara to preserve your legacy.'}
                         </p>
+                        {view === 'auth' && mode === 'signup' && (
+                            <p className="text-brand-50 text-sm font-medium mt-2">
+                                Start recording today. AI features turn on when you&rsquo;re
+                                invited.
+                            </p>
+                        )}
                     </div>
                     {/* Decorative Circle */}
                     <div className="absolute -bottom-12 -right-12 w-32 h-32 bg-white/5 rounded-full blur-2xl"></div>
