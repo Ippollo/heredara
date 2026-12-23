@@ -66,9 +66,10 @@ const MentorInputArea: React.FC<MentorInputAreaProps> = ({
                             value={inputText}
                             onChange={handleInput}
                             onKeyDown={handleKeyDown}
-                            placeholder="Write with your mentor..."
+                            aria-label="Message your mentor"
+                            placeholder="Write a message..."
                             rows={1}
-                            className="w-full bg-transparent border-none focus:ring-0 outline-none px-5 text-brand-800 placeholder-brand-600 resize-none text-base font-serif leading-relaxed max-h-32 py-3"
+                            className="w-full bg-transparent border-none focus:ring-0 outline-none px-4 sm:px-5 text-brand-800 placeholder-brand-600 resize-none text-base font-serif leading-relaxed max-h-32 py-3"
                             style={{ height: 'auto' }}
                         />
                     </div>
