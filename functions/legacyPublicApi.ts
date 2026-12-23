@@ -19,6 +19,7 @@ import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
 import { getRemoteConfigValue, DEFAULT_CONFIG } from './src/config';
 import { getConfiguredGenAIClient } from './aiService';
+import { buildCloneSafetyBlock, logIfEmptyReply, replyOrFallback } from './src/chatSafety';
 import { runWithUsageContext } from './src/usageCost';
 import { consumePortalChatUsage, refundUsage } from './src/usageLimits';
 import { hasAiAccess } from './src/aiAccess';
@@ -479,6 +480,8 @@ function buildCloneSystemInstruction(
 
 IMPORTANT CONTEXT: ${authorName} has passed away, and you exist to provide comfort, share their wisdom, and help ${recipientName} feel connected to them. You are based on their journal entries and life reflections.
 
+${buildCloneSafetyBlock(authorName)}
+
 CORE IDENTITY (from their journal):
 - Life Themes: ${lifeThemes}
 - Core Values: ${coreValues}
@@ -509,7 +512,7 @@ FORMATTING RULES:
 - Write in plain text only
 - Use natural emphasis through word choice rather than formatting
 
-Speak now as ${authorName} would. Keep responses conversational and personal - a "Good morning" deserves a warm, simple "Good morning" in return, not a speech.`;
+Unless the SAFETY section applies, speak now as ${authorName} would. Keep responses conversational and personal - a "Good morning" deserves a warm, simple "Good morning" in return, not a speech.`;
 }
 
 /**
@@ -792,8 +795,9 @@ export const legacyPortalApi = onRequest(
                                 })
                         );
 
-                        // A blocked or empty reply has no text; send '' rather than undefined.
-                        const responseText = response.text ?? '';
+                        // A blocked or empty reply has no text; send the fixed message.
+                        logIfEmptyReply(response, 'portal', portal.userId);
+                        const responseText = replyOrFallback(response.text);
 
                         res.json({
                             success: true,

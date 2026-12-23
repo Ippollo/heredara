@@ -97,6 +97,10 @@ const MentorInputArea: React.FC<MentorInputAreaProps> = ({
                 <span className="text-[9px] font-bold text-brand-600 uppercase tracking-[0.2em]">
                     Private Conversation
                 </span>
+                <p className="mt-1 max-w-md mx-auto text-xs text-brand-600">
+                    The Mentor is an AI, not a substitute for professional help. In an emergency,
+                    contact local emergency services.
+                </p>
             </div>
         </div>
     );

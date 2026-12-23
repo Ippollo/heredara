@@ -13,6 +13,7 @@
 
 import { getFirestore } from 'firebase-admin/firestore';
 import * as logger from 'firebase-functions/logger';
+import { MENTOR_SAFETY_BLOCK } from '../src/chatSafety';
 
 export const CONTEXT_ENTRY_COUNT = 30;
 export const CONTEXT_ENTRY_TEXT_CHARS = 500;
@@ -131,7 +132,8 @@ ${avoid ? `- ${avoid}` : ''}`;
     const hasHistory = hasProfile || entries.length > 0;
     const persona = hasHistory ? PERSONA_WITH_HISTORY : PERSONA_NEW_USER;
 
-    return `${persona}${voiceBlock}\n\nCONTEXT (their journal — use thoughtfully, not constantly):\n${contextText}`;
+    // The safety block is always there, and comes before anything taken from the user's data.
+    return `${persona}\n\n${MENTOR_SAFETY_BLOCK}${voiceBlock}\n\nCONTEXT (their journal — use thoughtfully, not constantly):\n${contextText}`;
 }
 
 async function readOrNull<T>(what: string, uid: string, read: () => Promise<T>): Promise<T | null> {
