@@ -97,7 +97,8 @@ firebase functions:log -n 50   # View recent Cloud Function logs
     - `geminiService.ts` - Google Gemini AI integration (lazy-loaded)
     - `appLock.ts` - Passcode salt and validator (the lock check); `activityTracker.ts` - recordings and saves in progress, for the auto-lock
     - `firebaseConfig.ts` - Firebase initialization with all services
-    - `authService.ts`, `legacyService.ts`
+    - `authService.ts` - email/password and Google sign-in, reset, re-authentication. An email sign-up is sent a verification link (not awaited). Nothing is blocked for an unconfirmed address; `ConfirmEmailBanner` on Home offers a resend and rechecks on focus. `?signup=1` opens Create Account at the signed-out gate (`App.tsx`)
+    - `legacyService.ts`
     - `accountService.ts` - Delete Account: calls the `deleteAccount` callable, then clears this device (localStorage keys with the uid, recording backups, Firestore offline cache) and reloads signed out
     - `exportService.ts`, `pdfService.ts` - Journal export functionality
 

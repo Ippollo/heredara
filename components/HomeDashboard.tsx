@@ -3,6 +3,7 @@ import { ArrowRight, Calendar, Feather, Sparkles, BookOpen } from 'lucide-react'
 import Recorder from './Recorder';
 import LoadFailedNotice from './LoadFailedNotice';
 import AiWaitlistBanner from './AiWaitlistBanner';
+import ConfirmEmailBanner from './ConfirmEmailBanner';
 import { useJournal } from '../contexts/JournalContext';
 import { STATIC_PROMPTS, fromBiographerResponse, pickDailyPrompt } from '../services/promptCatalog';
 import { JournalEntry, Prompt } from '../types';
@@ -190,6 +191,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </div>
 
                 <AiWaitlistBanner />
+                <ConfirmEmailBanner />
 
                 {/* MAIN CONTENT AREA */}
                 <div className="flex-1 min-h-0 flex flex-col gap-6 lg:gap-8">
