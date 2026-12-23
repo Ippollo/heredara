@@ -83,7 +83,7 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
     }, [inputText, mentorChat]);
 
     return (
-        <div className="max-w-6xl mx-auto w-full h-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-0 relative">
+        <div className="max-w-6xl mx-auto w-full h-full flex flex-col gap-6 lg:gap-8 pb-20 md:pb-0 relative">
             {/* Pin Toast */}
             {pinnedInsights.showToast && (
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-2 duration-300">
@@ -112,7 +112,7 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
             />
 
             {/* Main Chat Area */}
-            <div className="flex-1 flex flex-col min-h-[350px] shadow-2xl rounded-3xl overflow-hidden relative transition-all duration-500 border bg-white border-brand-100 shadow-brand-100/50">
+            <div className="flex-1 flex flex-col min-h-[280px] shadow-2xl rounded-3xl overflow-hidden relative transition-all duration-500 border bg-white border-brand-100 shadow-brand-100/50">
                 {/* Messages */}
                 <MentorMessageList
                     messages={
@@ -136,11 +136,6 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
                     waitlisted={waitlisted}
                 />
             </div>
-
-            {/* Hidden spacer to match the Home page's bottom cards (240px). 
-                This forces the main Mentor card above to be the exact same physical size 
-                as the Home recorder card, preventing vertical stretching that makes the visualizer look grainy. */}
-            <div className="shrink-0 h-[200px] lg:h-[240px] pointer-events-none" />
             {confirmDialog}
         </div>
     );
