@@ -13,6 +13,7 @@ import { useRecordingRecovery } from './hooks/useRecordingRecovery';
 import { RecordingLeaveDialog, RecoveredRecordingDialog } from './components/RecordingDialogs';
 import { isActivityInProgress } from './services/activityTracker';
 import { logoutUser } from './services/authService';
+import { withFirstName } from './services/utils/authorName';
 import {
     hasAccountDeletedNotice,
     clearAccountDeletedNotice,
@@ -270,11 +271,11 @@ function App() {
                     {showOnboarding && (
                         <OnboardingTour
                             onComplete={async (result) => {
-                                const updatedVoiceSettings = { ...voiceSettings };
-                                if (result.userName) {
-                                    updatedVoiceSettings.authorName = result.userName;
-                                }
-                                await updateVoiceSettings(updatedVoiceSettings);
+                                await updateVoiceSettings(
+                                    result.userName
+                                        ? withFirstName(voiceSettings, result.userName)
+                                        : { ...voiceSettings }
+                                );
                                 await completeOnboarding();
 
                                 if (result.firstRecording) {

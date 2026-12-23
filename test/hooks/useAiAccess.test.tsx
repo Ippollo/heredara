@@ -7,7 +7,7 @@ vi.mock('../../contexts/AuthContext', () => ({
     useAuth: () => ({ user: mocks.uid ? { uid: mocks.uid } : null }),
 }));
 
-import { useAiAccess, clearAiAccessCache } from '../../hooks/useAiAccess';
+import { useAiAccess, clearAiAccessCache, NOT_ALLOWED_TTL_MS } from '../../hooks/useAiAccess';
 
 describe('useAiAccess', () => {
     beforeEach(() => {
@@ -32,6 +32,24 @@ describe('useAiAccess', () => {
         await waitFor(() => expect(a.result.current.allowed).toBe(true));
         await waitFor(() => expect(b.result.current.allowed).toBe(true));
         expect(mocks.getAiAccess).toHaveBeenCalledTimes(1);
+    });
+
+    it('asks again for a "no" after a minute, not before', async () => {
+        const now = vi.spyOn(Date, 'now').mockReturnValue(1_000_000);
+        mocks.getAiAccess
+            .mockResolvedValueOnce({ allowed: false, enforced: true })
+            .mockResolvedValueOnce({ allowed: true, enforced: true });
+        const a = renderHook(() => useAiAccess());
+        await waitFor(() => expect(a.result.current.allowed).toBe(false));
+        const b = renderHook(() => useAiAccess());
+        await waitFor(() => expect(b.result.current.allowed).toBe(false));
+        expect(mocks.getAiAccess).toHaveBeenCalledTimes(1);
+
+        now.mockReturnValue(1_000_000 + NOT_ALLOWED_TTL_MS);
+        const c = renderHook(() => useAiAccess());
+        await waitFor(() => expect(c.result.current.allowed).toBe(true));
+        expect(mocks.getAiAccess).toHaveBeenCalledTimes(2);
+        now.mockRestore();
     });
 
     it('leaves allowed unknown when the call fails', async () => {

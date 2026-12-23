@@ -38,6 +38,8 @@ interface JournalContextType {
     loadEntries: () => Promise<void>;
     /** The last load failed. The entries list is then not the whole journal. */
     entriesLoadFailed: boolean;
+    /** The journal has loaded at least once since sign-in, so an empty list means no entries. */
+    entriesLoaded: boolean;
     processNewEntry: (
         input: Blob | string,
         duration: number,
@@ -93,6 +95,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
     // 1. Entries State
     const [entries, setEntries] = useState<JournalEntry[]>([]);
     const [entriesLoadFailed, setEntriesLoadFailed] = useState(false);
+    const [entriesLoaded, setEntriesLoaded] = useState(false);
     const [isProcessing, setIsProcessing] = useState(false);
 
     // 2. Settings State
@@ -139,6 +142,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 })
             );
             setEntries(recoveredEntries);
+            setEntriesLoaded(true);
         } catch (error) {
             // getAllEntries has already reported it. Keep any entries already shown.
             console.error('Failed to load entries', error);
@@ -350,6 +354,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
 
     const clearEntries = useCallback(() => {
         setEntries([]);
+        setEntriesLoaded(false);
         clearPendingResults();
     }, []);
 
@@ -379,6 +384,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
             totalRecordingSeconds,
             loadEntries,
             entriesLoadFailed,
+            entriesLoaded,
             processNewEntry,
             deleteEntryState,
             updateEntryState,
@@ -407,6 +413,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
             totalRecordingSeconds,
             loadEntries,
             entriesLoadFailed,
+            entriesLoaded,
             processNewEntry,
             deleteEntryState,
             updateEntryState,

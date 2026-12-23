@@ -70,6 +70,7 @@ describe('JournalContext: loading', () => {
             await result.current.loadEntries();
         });
         expect(result.current.entriesLoadFailed).toBe(true);
+        expect(result.current.entriesLoaded).toBe(false);
 
         db.getAllEntries.mockResolvedValueOnce([entry('a')]);
         await act(async () => {
@@ -81,11 +82,15 @@ describe('JournalContext: loading', () => {
 
     it('is not a failure when the journal is simply empty', async () => {
         const { result } = renderHook(() => useJournal(), { wrapper });
+        expect(result.current.entriesLoaded).toBe(false);
         await act(async () => {
             await result.current.loadEntries();
         });
         expect(result.current.entriesLoadFailed).toBe(false);
         expect(result.current.entries).toEqual([]);
+        expect(result.current.entriesLoaded).toBe(true);
+        act(() => result.current.clearEntries());
+        expect(result.current.entriesLoaded).toBe(false);
     });
 
     it('keeps the entries already shown when a reload fails', async () => {

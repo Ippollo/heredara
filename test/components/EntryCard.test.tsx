@@ -9,7 +9,13 @@ vi.mock('../../services/firebaseConfig', () => ({
     getConfigBoolean: vi.fn(() => false),
 }));
 
+const access = vi.hoisted(() => ({ allowed: null as boolean | null }));
+vi.mock('../../hooks/useAiAccess', () => ({
+    useAiAccess: () => ({ allowed: access.allowed, enforced: true, loading: false }),
+}));
+
 import EntryCard from '../../components/EntryCard';
+import { AI_WAITLIST_BASE_MESSAGE } from '../../services/usageLimitMessage';
 import { StatusProvider } from '../../components/StatusIndicator';
 import { getCachedImageUrl, updateCachedImage, removeCachedImage } from '../../hooks/useImageCache';
 import { JournalEntry } from '../../types';
@@ -462,6 +468,48 @@ describe('EntryCard', () => {
 
             expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
             expect(screen.getByText(/analysis did not finish/i)).toBeInTheDocument();
+        });
+
+        describe('waiting for AI access', () => {
+            const waiting: JournalEntry = {
+                ...failedEntry,
+                transcription: 'What I typed.',
+                processingError: `${AI_WAITLIST_BASE_MESSAGE} Your entry is saved.`,
+            };
+            const show = (entry: JournalEntry, allowed: boolean | null) => {
+                access.allowed = allowed;
+                render(
+                    <EntryCard
+                        entry={entry}
+                        onEntryDeleted={mockOnEntryDeleted}
+                        onEntryUpdated={mockOnEntryUpdated}
+                        defaultExpanded
+                    />
+                );
+            };
+            afterEach(() => {
+                access.allowed = null;
+            });
+
+            it('is a calm note with the text open and no Try again', () => {
+                show(waiting, false);
+                expect(screen.getByText(/^Your entry is saved/)).toBeInTheDocument();
+                expect(screen.queryByRole('alert')).toBeNull();
+                expect(screen.queryByRole('button', { name: /try again/i })).toBeNull();
+                expect(screen.getByText('What I typed.')).toBeInTheDocument();
+            });
+
+            it('offers Try again once access is on', () => {
+                show(waiting, true);
+                expect(screen.getByText(/AI features are on for you now/)).toBeInTheDocument();
+                expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+            });
+
+            it('keeps the warning and Try again for a real failure', () => {
+                show(failedEntry, false);
+                expect(screen.getByRole('alert')).toHaveTextContent(/did not finish/);
+                expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument();
+            });
         });
 
         it('does not show Try again on a normal entry', () => {
