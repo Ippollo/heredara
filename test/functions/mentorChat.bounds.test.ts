@@ -28,6 +28,7 @@ vi.mock('../../functions/handlers/mentorContext', () => ({
 vi.mock('../../functions/handlers/mentorMemory', () => ({ findRelatedEntries }));
 
 const { handleMentorChat } = await import('../../functions/handlers/mentorHandlers');
+const { EMPTY_REPLY_MESSAGE } = await import('../../functions/src/chatSafety');
 
 const auth = { auth: { uid: 'u1' } } as any;
 const lastCall = () => chat.mock.calls.at(-1)![0];
@@ -122,6 +123,20 @@ describe('Mentor input bounds', () => {
         await expect(
             handleMentorChat({ history: 'x', message: 'hi' } as any, auth)
         ).rejects.toThrow('history must be an array');
+    });
+});
+
+describe('Mentor empty reply', () => {
+    it.each(['', '  \n'])('sends the fixed message instead of %j', async (text) => {
+        chat.mockResolvedValueOnce(text);
+        const result = await handleMentorChat({ history: [], message: 'hi' }, auth);
+        expect(result).toEqual({ success: true, data: EMPTY_REPLY_MESSAGE });
+        expect(lastCall().uid).toBe('u1');
+    });
+
+    it('leaves a normal reply as it is', async () => {
+        const result = await handleMentorChat({ history: [], message: 'hi' }, auth);
+        expect(result.data).toBe('reply');
     });
 });
 

@@ -13,6 +13,7 @@
 import type { GenerateContentConfig, GenerateContentParameters } from '@google/genai';
 import { GoogleGenAI, Part } from '@google/genai';
 import { logger } from 'firebase-functions';
+import { logIfEmptyReply } from './src/chatSafety';
 import { instrumentClient } from './src/usageCost';
 
 // Lazy-initialized client
@@ -356,16 +357,20 @@ interface ChatOptions {
     history: any[]; // Content[]
     systemInstruction?: string;
     config?: any;
+    /** Only for the log line when the reply is empty. */
+    uid?: string;
 }
 
 /**
- * Run a multi-turn conversation.
+ * Run a multi-turn conversation. Returns '' when the reply was blocked or empty (the
+ * reason is logged); the caller decides what to show instead.
  */
 export async function chat({
     model,
     history,
     systemInstruction,
     config = {},
+    uid,
 }: ChatOptions): Promise<string> {
     const client = getGenAIClient();
 
@@ -380,6 +385,7 @@ export async function chat({
         },
     });
 
+    logIfEmptyReply(response, 'mentor', uid);
     return response.text || '';
 }
 

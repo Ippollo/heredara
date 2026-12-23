@@ -13,6 +13,7 @@ import * as logger from 'firebase-functions/logger';
 import { HttpsError, type CallableRequest } from 'firebase-functions/v2/https';
 import * as aiService from '../aiService';
 import { getRemoteConfigValue, getThinkingLevel, DEFAULT_CONFIG } from '../src/config';
+import { replyOrFallback } from '../src/chatSafety';
 import { supportsThinkingLevel } from '../src/modelCapabilities';
 import { findRelatedEntries, RelatedEntriesResult, RelatedEntry } from './mentorMemory';
 import { buildMentorSystemInstruction, formatEntryDate } from './mentorContext';
@@ -149,11 +150,13 @@ export async function handleMentorChat(data: MentorChatRequest, request?: Callab
             history: contents,
             systemInstruction: fullSystemInstruction,
             config: config,
+            uid,
         }),
         memory.backfill ?? Promise.resolve(),
     ]);
     if (reply.status === 'rejected') throw reply.reason;
-    const responseText = reply.value;
+    // A reply blocked by the model's safety filter is empty; never show an empty bubble.
+    const responseText = replyOrFallback(reply.value);
     const chatDuration = Date.now() - chatStart;
 
     logger.info('[Perf] MentorChat Timing', {

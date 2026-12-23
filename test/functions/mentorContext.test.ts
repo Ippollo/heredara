@@ -56,6 +56,7 @@ vi.mock('../../functions/node_modules/firebase-functions/lib/esm/logger/index.mj
 
 const { buildMentorSystemInstruction, buildMentorPrompt } =
     await import('../../functions/handlers/mentorContext');
+const { MENTOR_SAFETY_BLOCK } = await import('../../functions/src/chatSafety');
 
 const profile = {
     lifeThemes: [
@@ -186,6 +187,37 @@ describe('buildMentorSystemInstruction', () => {
         const prompt = await buildMentorSystemInstruction('u1');
         expect(prompt).toContain('meeting someone new');
         expect(prompt).toContain('WRITING VOICE PREFERENCES');
+    });
+});
+
+describe('safety block', () => {
+    it.each([
+        ['a profile', { coreProfile: profile, writingVoiceProfile: voice }],
+        ['entries only', { entries: [entry(1)], writingVoiceProfile: voice }],
+        ['neither', {}],
+    ])('is in the prompt once with %s, before any of the user data', (_name, input) => {
+        const prompt = buildMentorPrompt(input);
+        expect(prompt.split(MENTOR_SAFETY_BLOCK)).toHaveLength(2);
+        const at = prompt.indexOf(MENTOR_SAFETY_BLOCK);
+        expect(at).toBeLessThan(prompt.indexOf('CONTEXT (their journal'));
+        if ('writingVoiceProfile' in input) {
+            expect(at).toBeLessThan(prompt.indexOf('WRITING VOICE PREFERENCES'));
+        }
+    });
+
+    it('is there when every read fails', async () => {
+        failPaths = ['user_profiles/u1', 'users/u1', 'users/u1/entries'];
+        expect(await buildMentorSystemInstruction('u1')).toContain(MENTOR_SAFETY_BLOCK);
+    });
+
+    it('covers the crisis rules and leaves ordinary sadness alone', () => {
+        expect(MENTOR_SAFETY_BLOCK).toContain('thinking about suicide');
+        expect(MENTOR_SAFETY_BLOCK).toContain('local emergency services');
+        expect(MENTOR_SAFETY_BLOCK).toContain('local crisis line');
+        expect(MENTOR_SAFETY_BLOCK).toContain('you are an AI');
+        expect(MENTOR_SAFETY_BLOCK).toContain('is not a crisis');
+        // No phone number of our own: we don't know the user's country.
+        expect(MENTOR_SAFETY_BLOCK).not.toMatch(/\d/);
     });
 });
 

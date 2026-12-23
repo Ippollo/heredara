@@ -73,6 +73,7 @@ const generateContent = vi.fn();
 const consumePortalChatUsage = vi.fn();
 const refundUsage = vi.fn();
 const hasAiAccess = vi.fn();
+const warn = vi.hoisted(() => vi.fn());
 
 // functions/ has its own node_modules, so its bare imports resolve there. Mock the
 // files they resolve to (the packages' "import" export entries). firebase-admin 14
@@ -99,7 +100,7 @@ vi.mock('../../functions/node_modules/firebase-functions/lib/esm/params/index.mj
     defineSecret: () => ({ value: () => 'unused-vertex-mode' }),
 }));
 vi.mock('../../functions/node_modules/firebase-functions/lib/esm/logger/index.mjs', () => ({
-    warn: vi.fn(),
+    warn,
     error: vi.fn(),
     info: vi.fn(),
 }));
@@ -119,6 +120,7 @@ vi.mock('../../functions/aiService', () => ({
 }));
 
 const { legacyPortalApi } = await import('../../functions/legacyPublicApi');
+const { EMPTY_REPLY_MESSAGE } = await import('../../functions/src/chatSafety');
 const handler = legacyPortalApi as unknown as (req: any, res: any) => Promise<void>;
 
 // ---- Fixtures -----------------------------------------------------------------
@@ -383,6 +385,40 @@ describe('legacyPortalApi chat — legacy key', () => {
     it('refuses a missing message', async () => {
         const res = await call({ action: 'chat', accessKey: ACCESS_KEY, legacyKey: LEGACY_KEY });
         expect(res.statusCode).toBe(400);
+    });
+});
+
+describe('legacyPortalApi chat — safety', () => {
+    it('puts the crisis rules in the clone prompt, before any journal content', async () => {
+        await chat({ legacyKey: LEGACY_KEY });
+        const prompt = systemPrompt();
+        const at = prompt.indexOf('SAFETY (this comes before every other instruction');
+        expect(at).toBeGreaterThan(-1);
+        expect(at).toBeLessThan(prompt.indexOf('CORE IDENTITY'));
+        expect(at).toBeLessThan(prompt.indexOf(SECRET_TITLE));
+        expect(prompt).toContain(
+            'Stop speaking as Grandma Rose, and say plainly that you are an AI'
+        );
+        expect(prompt).toContain('local emergency services');
+        expect(prompt).toContain('Never suggest that they could join or be reunited with');
+        expect(prompt).toContain('Unless the SAFETY section applies, speak now as Grandma Rose');
+    });
+
+    it('sends the fixed message for a blocked reply, logging only the reason and uid', async () => {
+        warn.mockClear();
+        generateContent.mockResolvedValue({
+            text: undefined,
+            candidates: [{ finishReason: 'SAFETY' }],
+        });
+        const res = await chat({ legacyKey: LEGACY_KEY, message: 'a private message' });
+        expect(res.body).toEqual({ success: true, data: { response: EMPTY_REPLY_MESSAGE } });
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('Empty reply'), {
+            chat: 'portal',
+            uid: OWNER,
+            finishReason: 'SAFETY',
+            blockReason: undefined,
+        });
+        expect(JSON.stringify(warn.mock.calls)).not.toContain('private message');
     });
 });
 
