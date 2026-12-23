@@ -57,7 +57,9 @@ describe('Settings AI usage readout', () => {
         expect(row('Images').textContent).toContain('40 / 100');
         expect(row('Portal chat messages').textContent).toContain('0 / 50');
         expect(screen.queryByText(/profile updates/i)).toBeNull();
-        expect(document.body.textContent?.replace(/\s/g, ' ')).toContain('Resets at 7:00 PM');
+        expect(document.body.textContent).toContain(
+            'Resets in 9 hours. The monthly image limit resets on February 1.'
+        );
     });
 
     it('says a group is turned off when its cap is 0', async () => {
