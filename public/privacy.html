@@ -11,7 +11,7 @@
         <main>
             <p class="back"><a href="/">← Back to Heredara</a></p>
             <h1>Privacy Policy</h1>
-            <p class="meta">Last updated: December 6, 2026</p>
+            <p class="meta">Last updated: December 22, 2026</p>
 
             <p>
                 Heredara is a journal for your thoughts, memories and family stories. What you put
@@ -32,8 +32,12 @@
                 </li>
                 <li>
                     Your entries are sent to Google's AI models to transcribe and analyze them.
-                    Google processes them with zero data retention and doesn't use them for
-                    training.
+                    Google doesn't use them for training. It may keep a request for up to 90 days if
+                    its automated abuse checks flag it.
+                </li>
+                <li>
+                    Your entries aren't end-to-end encrypted. Chris, who runs the service, could
+                    technically read them.
                 </li>
                 <li>
                     You can export your journal and delete your account, with everything in it, at
@@ -94,8 +98,9 @@
                     <a href="https://policies.google.com/terms">Terms</a> apply to it.
                 </li>
                 <li>
-                    If error reporting is turned on, crash reports (the error, the browser and your
-                    user ID, never your email or entry text on purpose) are sent to Sentry.
+                    When something goes wrong, an error report (what failed, the browser and your
+                    user ID) is sent to Sentry. We design these reports to leave out your email and
+                    anything from your journal.
                 </li>
             </ul>
             <p>
@@ -130,11 +135,23 @@
 
             <h2>AI processing</h2>
             <p>
-                Recordings and text are sent to Google's Gemini models through Google
-                Cloud Vertex AI. We use Vertex AI with zero data retention: Google processes each
-                request to return a result and doesn't store your content or use it to train its
-                models. AI output can be wrong. Treat summaries, insights and Mentor replies as
-                reflections, not facts or professional advice.
+                When you use an AI feature, the recordings, text and photos it needs are sent to
+                Google's Gemini models through Google Cloud Vertex AI. Google doesn't use them to
+                train its models, and we have turned off its caching of requests.
+            </p>
+            <p>
+                There is one exception to Google not keeping them. Google runs automated checks for
+                abuse of its AI services. If a check flags a request, Google may store that request
+                for up to 90 days, and authorized Google staff may review it. We can't turn this
+                off. Google explains it in its
+                <a
+                    href="https://docs.cloud.google.com/gemini-enterprise-agent-platform/models/abuse-monitoring"
+                    >abuse monitoring page</a
+                >.
+            </p>
+            <p>
+                AI output can be wrong. Treat summaries, insights and Mentor replies as reflections,
+                not facts or professional advice.
             </p>
 
             <h2>Who else handles your data</h2>
@@ -144,7 +161,7 @@
                     <strong>Google Cloud and Firebase</strong>: sign-in, database, file storage,
                     hosting, servers and AI (Vertex AI). Data is stored in the United States.
                 </li>
-                <li><strong>Sentry</strong>: error reports, if turned on.</li>
+                <li><strong>Sentry</strong>: error reports.</li>
             </ul>
             <p>
                 We don't sell or share your personal information with anyone else, except when the
@@ -159,17 +176,28 @@
             <p>
                 Your data is protected by sign-in and by access rules that let only your account
                 read and write your journal. Connections are encrypted (HTTPS), and Google encrypts
-                stored data. Heredara doesn't add its own end-to-end encryption, so the service's
-                systems can technically read your entries. No system is perfectly secure; if a
-                breach affects your information, we'll tell you as the law requires.
+                stored data.
+            </p>
+            <p>
+                Heredara doesn't add its own end-to-end encryption. That means Chris, who runs the
+                service, could technically read your entries. We don't open them unless you ask us
+                to, for example to fix a problem, or the law requires it.
+            </p>
+            <p>
+                No system is perfectly secure. If a breach affects your information, we'll tell you
+                as the law requires.
             </p>
 
             <h2>How long we keep it</h2>
             <p>
                 We keep your journal for as long as you have an account. When you delete your
                 account, we delete your entries, media, profile, Mentor data, usage counts, legacy
-                portal access and access logs. Copies in Google's backups are removed on Google's
-                normal schedule.
+                portal access and access logs.
+            </p>
+            <p>
+                Anything you delete, a single entry or your whole account, can still be recovered by
+                us for up to 7 days, in case of a mistake or a fault. After that, copies in Google's
+                own systems are removed on Google's normal schedule.
             </p>
 
             <h2>Your choices and rights</h2>
@@ -184,8 +212,9 @@
                     deletes your account and everything in it.
                 </li>
                 <li>
-                    <strong>Questions or complaints:</strong> email <a href="mailto:hello@heredara.com">hello@heredara.com</a>. We'll reply
-                    within 30 days. You can also contact the Office of the Information and Privacy
+                    <strong>Questions or complaints:</strong> email
+                    <a href="mailto:hello@heredara.com">hello@heredara.com</a>. We'll reply within
+                    30 days. You can also contact the Office of the Information and Privacy
                     Commissioner of Alberta, the Office of the Privacy Commissioner of Canada, or
                     the privacy authority where you live.
                 </li>
@@ -205,7 +234,10 @@
             </p>
 
             <h2>Contact</h2>
-            <p>Chris Ippolito, Alberta, Canada · <a href="mailto:hello@heredara.com">hello@heredara.com</a></p>
+            <p>
+                Chris Ippolito, Alberta, Canada ·
+                <a href="mailto:hello@heredara.com">hello@heredara.com</a>
+            </p>
             <p class="foot"><a href="/terms.html">Terms of Service</a></p>
         </main>
     </body>

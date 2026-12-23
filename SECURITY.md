@@ -37,6 +37,8 @@ When you use the AI features (transcription, insights, Mentor):
 
 - Audio and text are sent to Google's Gemini models on Vertex AI for processing.
 - Data is **not used to train** AI models.
+- Google may keep a request for up to 90 days if its automated abuse checks flag it, and
+  authorized Google staff may review it.
 - The results are stored with the entry in your account.
 
 ## Your responsibility

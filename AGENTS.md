@@ -15,7 +15,9 @@ These rules stay in force:
 - **Nothing secret in `define`** in `vite.config.ts`, and no `loadEnv`. Client config
   uses `VITE_`-prefixed variables via `import.meta.env`. The `secretGuard` plugin fails
   `npm run build` if a credential reaches the bundle; don't weaken or bypass it.
-- **AI runs on Vertex AI** with service-account auth (zero data retention). The Gemini
+- **AI runs on Vertex AI** with service-account auth, with request caching turned off. Don't
+  call this "zero data retention": on standard Google Cloud terms, Google may keep requests
+  its abuse checks flag for up to 90 days (`public/privacy.html` says so). The Gemini
   Developer API (`generativelanguage.googleapis.com`) is disabled on the project, and no
   Gemini API key exists. Don't create one without restricting it by referrer and API.
 - **Server secrets** live in Secret Manager via `defineSecret`. The only one is
