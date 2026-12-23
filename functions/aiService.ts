@@ -263,42 +263,45 @@ export async function generateMultimodalContent({
 interface GenerateImageOptions {
     model: string;
     prompt: string;
-    config?: {
-        numberOfImages?: number;
-        aspectRatio?: string;
-        outputMimeType?: string;
-    };
+    aspectRatio?: string;
 }
 
 /**
- * Generate an image using the specified model.
+ * Generate an image from a text prompt with a Gemini image model (generateContent with
+ * image output). Imagen models use a different call (generateImages) and don't work here.
  */
 export async function generateImage({
     model,
     prompt,
-    config = {},
+    aspectRatio = '4:3',
 }: GenerateImageOptions): Promise<{ mimeType: string; data: string }> {
     const client = getGenAIClient();
 
-    const response = await client.models.generateImages({
+    const response = await client.models.generateContent({
         model,
-        prompt,
+        contents: prompt,
         config: {
-            numberOfImages: config.numberOfImages || 1,
-            aspectRatio: config.aspectRatio || '4:3',
-            outputMimeType: config.outputMimeType || 'image/jpeg',
+            responseModalities: ['IMAGE'],
+            imageConfig: {
+                aspectRatio,
+                // The SDK rejects this field outside Vertex mode
+                ...(isVertexMode() ? { outputMimeType: 'image/jpeg' } : {}),
+            },
         },
     });
 
-    const generatedImage = response.generatedImages?.[0];
-    if (!generatedImage?.image?.imageBytes) {
+    const candidate = response.candidates?.[0];
+    const image = candidate?.content?.parts?.find((part) => part.inlineData?.data)?.inlineData;
+    if (!image?.data) {
+        logger.warn('[AIService] The image model returned no image', {
+            model,
+            finishReason: candidate?.finishReason,
+            blockReason: response.promptFeedback?.blockReason,
+        });
         throw new Error('No image generated');
     }
 
-    return {
-        mimeType: 'image/jpeg',
-        data: generatedImage.image.imageBytes,
-    };
+    return { mimeType: image.mimeType || 'image/jpeg', data: image.data };
 }
 
 interface EditImageOptions {

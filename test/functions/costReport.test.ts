@@ -28,8 +28,7 @@ describe('price table', () => {
         for (const id of [
             'gemini-3.8-flash',
             'gemini-4-argon',
-            'imagen-4.0-fast-generate-001',
-            'gemini-2.5-flash-image',
+            'gemini-3.1-flash-lite-image',
             'gemini-embedding-001',
         ]) {
             expect(AI_PRICES).toHaveProperty(id);
@@ -95,6 +94,12 @@ describe('costForMetrics', () => {
             '2026-12-10'
         );
         expect(edit.usd).toBeCloseTo((10 * 2.5 + 1290 * 30) / 1e6, 9);
+        const lite = costForMetrics(
+            prices[modelKey('gemini-3.1-flash-lite-image')],
+            { outputTokens: 1_120, outputImageTokens: 1_120 },
+            '2026-12-22'
+        );
+        expect(lite.usd).toBeCloseTo(0.0336, 9);
     });
 
     it('estimates embedding tokens from characters when none are reported', () => {

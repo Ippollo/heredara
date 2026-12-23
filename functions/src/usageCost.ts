@@ -92,7 +92,7 @@ export function metricsFromGenerateContent(response: any): CostMetrics {
         const metric = d?.modality ? byModality[String(d.modality)] : undefined;
         if (metric) add(out, metric, d.tokenCount);
     }
-    // Image output is priced differently from text output (gemini-2.5-flash-image).
+    // Image output is priced differently from text output (Gemini image models).
     for (const d of (Array.isArray(u.candidatesTokensDetails)
         ? u.candidatesTokensDetails
         : []) as ModalityCount[]) {

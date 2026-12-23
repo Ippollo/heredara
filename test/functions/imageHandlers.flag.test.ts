@@ -21,7 +21,7 @@ vi.mock('../../functions/src/config', () => ({
     DEFAULT_CONFIG: {
         ai_model_creative: 'creative',
         ai_model_image_edit: 'edit',
-        ai_model_image_generation: 'imagen',
+        ai_model_image_generation: 'generate',
     },
 }));
 vi.mock('../../functions/aiService', () => ({ generateImage, getInitializedGenAIClient }));

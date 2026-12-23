@@ -110,7 +110,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
 
 - **Cloud Functions** (`functions/index.ts`)
     - Single `processAIRequest()` callable function routes to modular handlers
-    - Handlers: `entryHandlers.ts` (`transcribeEntry`, `analyzeTranscript`, `analyzeEntry`), `imageHandlers.ts` (Imagen), `analysisHandlers.ts` (Biographer), `mentorHandlers.ts` (chat), `searchHandlers.ts` (semantic search)
+    - Handlers: `entryHandlers.ts` (`transcribeEntry`, `analyzeTranscript`, `analyzeEntry`), `imageHandlers.ts` (Memory Scape, Gemini image models), `analysisHandlers.ts` (Biographer), `mentorHandlers.ts` (chat), `searchHandlers.ts` (semantic search)
     - 540-second timeout, 4GB memory for long audio processing
     - Requires App Check token for security
     - Usage limits (`functions/src/usageLimits.ts`, design in `docs/ai-usage-limits.md`): each action maps to a group in `ACTION_GROUPS` and is checked and counted in one transaction on `users/{uid}/aiUsage` before its handler runs (refunded if it throws). Caps are per UTC day (images also monthly); the Remote Config JSON `ai_usage_limits` overrides them, and 0 turns a group off

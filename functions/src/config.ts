@@ -35,8 +35,8 @@ export const DEFAULT_CONFIG: Record<string, any> = {
     ai_model_multi_entry: 'gemini-4-argon',
     ai_model_creative: 'gemini-4-argon',
     ai_model_chat: 'gemini-3.8-flash',
-    ai_model_image_generation: 'imagen-4.0-fast-generate-001',
-    ai_model_image_edit: 'gemini-2.5-flash-image',
+    ai_model_image_generation: 'gemini-3.1-flash-lite-image',
+    ai_model_image_edit: 'gemini-3.1-flash-lite-image',
     ai_timeout_seconds: 540,
     feature_memory_scape_enabled: false,
     // AI invite-only allowlist (src/aiAccess.ts). Fails closed: only an explicit false
