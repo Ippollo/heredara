@@ -36,9 +36,12 @@ Run from `functions/` after `gcloud auth application-default login` (tsx is fetc
 npx tsx scripts/grant-ai-access.ts --project <id> grant <email|uid> [--note "..."]
 npx tsx scripts/grant-ai-access.ts --project <id> --revoke <email|uid>
 npx tsx scripts/grant-ai-access.ts --project <id> --list
+npx tsx scripts/grant-ai-access.ts --project <id> --waitlist
 ```
 
 An email is resolved with `getAuth().getUserByEmail`; a uid is checked with `getUser`, so the user must have signed up. `--list` prints uid and email of every granted user (it reads the `aiAccess` collection group and filters in the script, so no collection-group index is needed). A grant or revoke applies on the user's next AI call.
+
+`--waitlist` shows who is waiting: every Auth account without `granted: true`, oldest sign-up first, after a count. Each line has the uid, email and sign-up date (UTC), plus any of `revoked` (had access, then lost it), `unverified` (email not verified) and `disabled`. It only reads.
 
 ## Rollout order
 

@@ -109,6 +109,20 @@ export function formatResetTime(resetsAt: string | Date, now: Date = new Date())
     return `on ${dateText(reset)} at ${timeText(reset)}`;
 }
 
+/**
+ * What follows "Resets" for a reset less than a day or so away: "in 20 minutes", "in 5 hours".
+ * Minutes (rounded up, at least 1) under an hour, then the nearest whole hour.
+ */
+export function formatResetIn(resetsAt: string | Date, now: Date = new Date()): string {
+    const reset = resetsAt instanceof Date ? resetsAt : new Date(resetsAt);
+    if (Number.isNaN(reset.getTime())) return '';
+    const msLeft = reset.getTime() - now.getTime();
+    const minutes = Math.max(1, Math.ceil(msLeft / 60000));
+    if (minutes < 60) return `in ${minutes} ${minutes === 1 ? 'minute' : 'minutes'}`;
+    const hours = Math.max(1, Math.round(msLeft / 3600000));
+    return `in ${hours} ${hours === 1 ? 'hour' : 'hours'}`;
+}
+
 /** "January 1" (local date), with the time added when it is not local midnight. */
 export function formatResetDate(resetsAt: string | Date): string {
     const reset = resetsAt instanceof Date ? resetsAt : new Date(resetsAt);

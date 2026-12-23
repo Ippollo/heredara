@@ -1,5 +1,5 @@
 /**
- * Grant, revoke or list AI access (the invite-only allowlist; see docs/ai-access.md
+ * Grant, revoke or list AI access, or list who is waiting for it (the invite-only allowlist; see docs/ai-access.md
  * and src/aiAccess.ts). Writes users/{uid}/aiAccess/status with the Admin SDK; clients
  * can never write it. The user must have signed up first. Not deployed.
  *
@@ -10,6 +10,10 @@
  *   npx tsx scripts/grant-ai-access.ts --project <id> grant <email|uid> [--note "..."]
  *   npx tsx scripts/grant-ai-access.ts --project <id> --revoke <email|uid>
  *   npx tsx scripts/grant-ai-access.ts --project <id> --list
+ *   npx tsx scripts/grant-ai-access.ts --project <id> --waitlist
+ *
+ * --list shows who has access. --waitlist shows every Auth account without it, oldest
+ * sign-up first, and marks revoked, unverified and disabled ones. Both only read.
  *
  * Revoking sets granted: false (with revokedAt) and keeps the doc, so the history stays.
  * Access takes effect on the user's next AI call; nothing is cached on the server.
@@ -19,12 +23,14 @@ import { initializeApp, applicationDefault } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { FieldValue, getFirestore } from 'firebase-admin/firestore';
 import { AI_ACCESS_COLLECTION, AI_ACCESS_DOC } from '../src/aiAccess';
+import { formatWaitlist, type AccessStatus, type WaitlistAccount } from './waitlist';
 
 const USAGE = [
     'Usage (from functions/):',
     '  npx tsx scripts/grant-ai-access.ts --project <id> grant <email|uid> [--note "..."]',
     '  npx tsx scripts/grant-ai-access.ts --project <id> --revoke <email|uid>',
     '  npx tsx scripts/grant-ai-access.ts --project <id> --list',
+    '  npx tsx scripts/grant-ai-access.ts --project <id> --waitlist',
 ].join('\n');
 
 const argv = process.argv.slice(2);
@@ -83,14 +89,23 @@ async function revoke(who: string) {
     console.log(`Revoked AI access for ${label(user)}.`);
 }
 
-async function list() {
+/** Every user's access status doc, by uid. */
+async function readStatuses(): Promise<Map<string, AccessStatus>> {
     // Read the whole collection group and filter here: a collection-group query on
     // `granted` would need a collection-group index, and the list is small.
     const snap = await getFirestore().collectionGroup(AI_ACCESS_COLLECTION).get();
-    const uids = snap.docs
-        .filter((d) => d.id === AI_ACCESS_DOC && d.data().granted === true)
-        .map((d) => d.ref.parent.parent?.id)
-        .filter((uid): uid is string => !!uid);
+    const statuses = new Map<string, AccessStatus>();
+    for (const d of snap.docs) {
+        const uid = d.ref.parent.parent?.id;
+        if (d.id === AI_ACCESS_DOC && uid) statuses.set(uid, d.data());
+    }
+    return statuses;
+}
+
+async function list() {
+    const uids = [...(await readStatuses())]
+        .filter(([, status]) => status.granted === true)
+        .map(([uid]) => uid);
 
     const emails = new Map<string, string | undefined>();
     for (let i = 0; i < uids.length; i += 100) {
@@ -105,10 +120,33 @@ async function list() {
     }
 }
 
+async function waitlist() {
+    const accounts: WaitlistAccount[] = [];
+    let pageToken: string | undefined;
+    do {
+        const page = await getAuth().listUsers(1000, pageToken);
+        for (const u of page.users) {
+            accounts.push({
+                uid: u.uid,
+                email: u.email,
+                emailVerified: u.emailVerified,
+                disabled: u.disabled,
+                creationTime: u.metadata.creationTime,
+            });
+        }
+        pageToken = page.pageToken;
+    } while (pageToken);
+
+    for (const line of formatWaitlist(project!, accounts, await readStatuses())) {
+        console.log(line);
+    }
+}
+
 async function main() {
     initializeApp({ credential: applicationDefault(), projectId: project });
 
     if (argv.includes('--list')) return list();
+    if (argv.includes('--waitlist')) return waitlist();
 
     const revokeWho = arg('revoke');
     if (argv.includes('--revoke')) {

@@ -9,6 +9,7 @@ import {
     AI_WAITLIST_MESSAGE,
     usageLimitMessageOr,
     formatResetTime,
+    formatResetIn,
     USAGE_UNAVAILABLE_MESSAGE,
 } from '../../services/usageLimitMessage';
 
@@ -181,5 +182,40 @@ describe('AI waitlist error', () => {
 describe('formatResetTime', () => {
     it('is empty for an invalid date', () => {
         expect(formatResetTime('nope', NOW)).toBe('');
+    });
+});
+
+describe('formatResetIn', () => {
+    const after = (minutes: number, seconds = 0) =>
+        new Date(NOW.getTime() + minutes * 60000 + seconds * 1000);
+
+    it.each([
+        [after(0, 1), 'in 1 minute'],
+        [after(1), 'in 1 minute'],
+        [after(20), 'in 20 minutes'],
+        [after(19, 10), 'in 20 minutes'],
+        [after(59), 'in 59 minutes'],
+        [after(59, 30), 'in 1 hour'],
+        [after(60), 'in 1 hour'],
+        [after(89), 'in 1 hour'],
+        [after(90), 'in 2 hours'],
+        [after(5 * 60), 'in 5 hours'],
+        [after(23 * 60 + 59), 'in 24 hours'],
+        [after(24 * 60), 'in 24 hours'],
+    ])('rounds %s to "%s"', (reset, expected) => {
+        expect(formatResetIn(reset, NOW)).toBe(expected);
+    });
+
+    it('takes an ISO string', () => {
+        expect(formatResetIn(DAY_RESET, NOW)).toBe('in 9 hours');
+    });
+
+    it('never says 0 minutes, even once the reset has passed', () => {
+        expect(formatResetIn(NOW, NOW)).toBe('in 1 minute');
+        expect(formatResetIn(after(-5), NOW)).toBe('in 1 minute');
+    });
+
+    it('is empty for an invalid date', () => {
+        expect(formatResetIn('nope', NOW)).toBe('');
     });
 });
