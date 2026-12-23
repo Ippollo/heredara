@@ -112,6 +112,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
     - Single `processAIRequest()` callable function routes to modular handlers
     - Handlers: `entryHandlers.ts` (`transcribeEntry`, `analyzeTranscript`, `analyzeEntry`), `imageHandlers.ts` (Memory Scape, Gemini image models), `analysisHandlers.ts` (Biographer), `mentorHandlers.ts` (chat), `searchHandlers.ts` (semantic search)
     - 540-second timeout, 4GB memory for long audio processing
+    - Crisis guidance for the Mentor and the legacy clone chat, and the fixed message for a blocked or empty reply, live in `functions/src/chatSafety.ts`. Keep the block in every chat prompt, before any journal text
     - Requires App Check token for security
     - Usage limits (`functions/src/usageLimits.ts`, design in `docs/ai-usage-limits.md`): each action maps to a group in `ACTION_GROUPS` and is checked and counted in one transaction on `users/{uid}/aiUsage` before its handler runs (refunded if it throws). Caps are per UTC day (images also monthly); the Remote Config JSON `ai_usage_limits` overrides them, and 0 turns a group off
     - At a cap the call fails with `resource-exhausted` (details: group, cap, period, `resetsAt`); a failed check refuses the call. `getUsage` returns counts and caps and is not counted. The `onEntryChange` rebuild skips silently at its `profileRebuild` cap
