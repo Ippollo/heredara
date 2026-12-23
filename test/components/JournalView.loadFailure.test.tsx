@@ -61,6 +61,22 @@ beforeEach(() => {
     };
 });
 
+describe('Journal with no entries', () => {
+    it('invites a new user to record, and does not mention a search', () => {
+        journal.state.entriesLoaded = true;
+        render(<JournalView onBack={vi.fn()} />);
+        expect(screen.getByText('Your journal starts here')).toBeInTheDocument();
+        expect(screen.queryByText(/for this search/)).not.toBeInTheDocument();
+    });
+
+    it('says neither while the entries are still loading', () => {
+        journal.state.entriesLoaded = false;
+        render(<JournalView onBack={vi.fn()} />);
+        expect(screen.queryByText('Your journal starts here')).not.toBeInTheDocument();
+        expect(screen.queryByText(/for this search/)).not.toBeInTheDocument();
+    });
+});
+
 describe('Journal when the load failed', () => {
     it('says the journal could not load, not that it is empty, and Retry reloads', async () => {
         journal.state.entriesLoadFailed = true;

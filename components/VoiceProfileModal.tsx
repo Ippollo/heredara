@@ -6,6 +6,7 @@
  */
 
 import { checkUploadSize, uploadErrorMessage } from '../services/utils/uploadLimits';
+import { nameParts } from '../services/utils/authorName';
 import React, { useState, useRef, useEffect } from 'react';
 import { Image as ImageIcon, Upload, PenTool, Trash2 } from 'lucide-react';
 import { UserVoiceSettings, JournalEntry, WritingVoiceProfile } from '../types';
@@ -31,8 +32,8 @@ const VoiceProfileSettings: React.FC<VoiceProfileSettingsProps> = ({
 }) => {
     const [activeTab, setActiveTab] = useState<'visual' | 'writing'>('visual');
     const { pushMessage } = useStatus();
-    const [firstName, setFirstName] = useState(settings.firstName || '');
-    const [lastName, setLastName] = useState(settings.lastName || '');
+    const [firstName, setFirstName] = useState(() => nameParts(settings).first);
+    const [lastName, setLastName] = useState(() => nameParts(settings).last);
 
     const [writingVoiceProfile, setWritingVoiceProfile] = useState<WritingVoiceProfile | null>(
         null
@@ -57,8 +58,7 @@ const VoiceProfileSettings: React.FC<VoiceProfileSettingsProps> = ({
 
     // Sync settings changes
     useEffect(() => {
-        const first = settings.firstName || '';
-        const last = settings.lastName || '';
+        const { first, last } = nameParts(settings);
         setFirstName(first);
         setLastName(last);
         nameRef.current = { first, last };

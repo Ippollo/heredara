@@ -333,6 +333,7 @@ const JournalView: React.FC<JournalViewProps> = ({ autoExpandId: propsAutoExpand
         deleteEntryState: onEntryDeleted,
         updateEntryState: onEntryUpdated,
         entriesLoadFailed,
+        entriesLoaded,
         loadEntries,
         galleryImageCache: cachedGalleryImages,
         setGalleryImageCache: onGalleryCacheUpdate,
@@ -479,7 +480,22 @@ const JournalView: React.FC<JournalViewProps> = ({ autoExpandId: propsAutoExpand
                                     </div>
                                 </div>
                             ))}
-                            {Object.keys(groupedEntries).length === 0 && !entriesLoadFailed && (
+                            {entries.length === 0 && entriesLoaded && !entriesLoadFailed && (
+                                <div className="text-center py-20 px-6">
+                                    <BookOpen
+                                        className="w-12 h-12 mx-auto mb-4 text-brand-300"
+                                        aria-hidden="true"
+                                    />
+                                    <h3 className="font-serif text-xl font-bold text-brand-800">
+                                        Your journal starts here
+                                    </h3>
+                                    <p className="text-brand-600 mt-2">
+                                        Tap the microphone to record your first memory. It will
+                                        appear on this page.
+                                    </p>
+                                </div>
+                            )}
+                            {entries.length > 0 && Object.keys(groupedEntries).length === 0 && (
                                 <div className="text-center py-20 opacity-50">
                                     <Filter className="w-12 h-12 mx-auto mb-4 text-brand-300" />
                                     <p className="font-serif text-brand-600">

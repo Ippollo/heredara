@@ -52,6 +52,25 @@ describe('VoiceProfileModal name saving', () => {
         expect(onUpdate).toHaveBeenCalledTimes(1);
     });
 
+    it('shows a name that only the tour saved, and adding a last name keeps it', async () => {
+        render(
+            <VoiceProfileModal
+                settings={{ authorName: 'Ada' }}
+                onUpdateSettings={onUpdate}
+                entries={[]}
+            />
+        );
+        expect(await screen.findByPlaceholderText('First Name')).toHaveValue('Ada');
+        const last = screen.getByPlaceholderText('Last Name');
+        fireEvent.change(last, { target: { value: 'Lovelace' } });
+        fireEvent.blur(last);
+        expect(onUpdate).toHaveBeenCalledWith({
+            firstName: 'Ada',
+            lastName: 'Lovelace',
+            authorName: 'Ada Lovelace',
+        });
+    });
+
     it('saves nothing on blur when the value is unchanged', async () => {
         renderModal();
         const last = await screen.findByPlaceholderText('Last Name');

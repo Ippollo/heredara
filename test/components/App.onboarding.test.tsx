@@ -108,6 +108,10 @@ describe('App onboarding completion', () => {
             expect.any(Function)
         );
         expect(journal.completeOnboarding).toHaveBeenCalledTimes(1);
+        // Settings reads firstName, Home reads authorName.
+        expect(journal.updateVoiceSettings).toHaveBeenCalledWith(
+            expect.objectContaining({ authorName: 'Ada', firstName: 'Ada' })
+        );
     });
 
     it('skipping completes onboarding, records nothing and stays on Home', async () => {

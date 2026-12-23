@@ -20,7 +20,8 @@ import {
 } from 'lucide-react';
 import { getEntryAudio, getEntryImage, deleteEntryImage, deleteEntry } from '../services/dbService';
 import { generateMemoryScape } from '../services/geminiService';
-import { getUsageLimitMessage } from '../services/usageLimitMessage';
+import { AI_WAITLIST_BASE_MESSAGE, getUsageLimitMessage } from '../services/usageLimitMessage';
+import { useAiAccess } from '../hooks/useAiAccess';
 import { formatTime } from '../services/utils';
 import { getCachedImageUrl, updateCachedImage, removeCachedImage } from '../hooks/useImageCache';
 import { loadLastMedium } from './MemoryScapeControls';
@@ -73,7 +74,12 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
         const [imageUrl, setImageUrl] = useState<string | null>(null);
         const [isImageLoading, setIsImageLoading] = useState(true);
         const [isPlaying, setIsPlaying] = useState(false);
-        const [isTranscriptionOpen, setIsTranscriptionOpen] = useState(false);
+        // Until the user opens or closes it, the text shows only on a failed entry, which has
+        // no summary to read instead.
+        const [transcriptionChoice, setTranscriptionChoice] = useState<boolean | null>(null);
+        const isTranscriptionOpen =
+            transcriptionChoice ?? (entry.processingStatus === 'failed' && !!entry.transcription);
+        const { allowed: aiAllowed } = useAiAccess();
         const [isMenuOpen, setIsMenuOpen] = useState(false);
         const [isGeneratingArt, setIsGeneratingArt] = useState(false);
         const [lightboxOpen, setLightboxOpen] = useState(false);
@@ -578,6 +584,8 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
                 busyLabel={busyLabel}
                 failed={entry.processingStatus === 'failed'}
                 message={entry.processingError}
+                waitlisted={!!entry.processingError?.startsWith(AI_WAITLIST_BASE_MESSAGE)}
+                aiAllowed={aiAllowed}
                 onRetry={handleRetry}
             />
         );
@@ -800,7 +808,7 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
                             entry={entry}
                             isTranscriptionOpen={isTranscriptionOpen}
                             onToggleTranscription={() =>
-                                setIsTranscriptionOpen(!isTranscriptionOpen)
+                                setTranscriptionChoice(!isTranscriptionOpen)
                             }
                             onUpdateField={updateField}
                         />
