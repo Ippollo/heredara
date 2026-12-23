@@ -2,7 +2,7 @@
  * MentorInputArea - Input area component for MentorChat
  */
 
-import React, { useRef, useCallback } from 'react';
+import React, { useRef, useCallback, useLayoutEffect } from 'react';
 import { ArrowRight, Loader2 } from 'lucide-react';
 
 interface MentorInputAreaProps {
@@ -23,13 +23,18 @@ const MentorInputArea: React.FC<MentorInputAreaProps> = ({
 }) => {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
 
+    // Fit the box to its text. Follows the value, not typing, so it also shrinks back
+    // when the text is cleared after sending.
+    useLayoutEffect(() => {
+        const textarea = textareaRef.current;
+        if (!textarea) return;
+        textarea.style.height = 'auto';
+        if (inputText) textarea.style.height = `${Math.min(textarea.scrollHeight, 150)}px`;
+    }, [inputText]);
+
     const handleInput = useCallback(
         (e: React.ChangeEvent<HTMLTextAreaElement>) => {
             onInputChange(e.target.value);
-            if (textareaRef.current) {
-                textareaRef.current.style.height = 'auto';
-                textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 150)}px`;
-            }
         },
         [onInputChange]
     );

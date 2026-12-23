@@ -77,9 +77,11 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
      * Handle sending a message
      */
     const handleSendMessage = useCallback(async () => {
-        if (!inputText.trim()) return;
-        await mentorChat.sendMessage(inputText);
+        // While a reply is pending, keep the draft in the box.
+        if (!inputText.trim() || mentorChat.isTyping) return;
+        // Cleared now, not when the reply lands: the message already shows in the chat.
         setInputText('');
+        await mentorChat.sendMessage(inputText);
     }, [inputText, mentorChat]);
 
     return (
