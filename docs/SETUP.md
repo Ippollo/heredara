@@ -167,18 +167,18 @@ only need to create the ones you want to change.
 
 Defaults (`DEFAULT_CONFIG` in `functions/src/config.ts`):
 
-| Parameter                      | Default                        | Used for                                                           |
-| ------------------------------ | ------------------------------ | ------------------------------------------------------------------ |
-| `ai_model_transcription`       | `gemini-3.8-flash`             | Listed in the defaults; transcription uses `ai_model_single_entry` |
-| `ai_model_single_entry`        | `gemini-3.8-flash`             | Transcription, entry analysis, journal search                      |
-| `ai_model_multi_entry`         | `gemini-4-argon`               | Insights and the core profile                                      |
-| `ai_model_creative`            | `gemini-4-argon`               | Writing the image prompt for Memory Scape                          |
-| `ai_model_chat`                | `gemini-3.8-flash`             | Mentor and portal chat                                             |
-| `ai_model_image_generation`    | `imagen-4.0-fast-generate-001` | Memory Scape image generation                                      |
-| `ai_model_image_edit`          | `gemini-2.5-flash-image`       | Memory Scape when a profile photo is used                          |
-| `ai_timeout_seconds`           | `540`                          | Listed in the defaults; not read by the functions today            |
-| `feature_memory_scape_enabled` | `false`                        | Image generation. Off by default; the server enforces it too       |
-| `ai_thinking_level`            | `HIGH`                         | Global thinking level (`minimal`, `low`, `medium`, `high`)         |
+| Parameter                      | Default                       | Used for                                                           |
+| ------------------------------ | ----------------------------- | ------------------------------------------------------------------ |
+| `ai_model_transcription`       | `gemini-3.8-flash`            | Listed in the defaults; transcription uses `ai_model_single_entry` |
+| `ai_model_single_entry`        | `gemini-3.8-flash`            | Transcription, entry analysis, journal search                      |
+| `ai_model_multi_entry`         | `gemini-4-argon`              | Insights and the core profile                                      |
+| `ai_model_creative`            | `gemini-4-argon`              | Writing the image prompt for Memory Scape                          |
+| `ai_model_chat`                | `gemini-3.8-flash`            | Mentor and portal chat                                             |
+| `ai_model_image_generation`    | `gemini-3.1-flash-lite-image` | Memory Scape image generation                                      |
+| `ai_model_image_edit`          | `gemini-3.1-flash-lite-image` | Memory Scape when a profile photo is used                          |
+| `ai_timeout_seconds`           | `540`                         | Listed in the defaults; not read by the functions today            |
+| `feature_memory_scape_enabled` | `false`                       | Image generation. Off by default; the server enforces it too       |
+| `ai_thinking_level`            | `HIGH`                        | Global thinking level (`minimal`, `low`, `medium`, `high`)         |
 
 Optional parameters that are not in the defaults:
 

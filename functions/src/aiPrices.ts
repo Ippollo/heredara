@@ -97,7 +97,24 @@ export const AI_PRICES: Record<string, ModelPrice> = {
             },
         ],
     },
-    // DEFAULT_CONFIG ai_model_image_generation
+    // DEFAULT_CONFIG ai_model_image_generation, ai_model_image_edit
+    'gemini-3.1-flash-lite-image': {
+        source: SOURCE,
+        checkedOn: '2026-12-22',
+        note: 'A 1K image is 1120 output tokens (about $0.034). No audio input price is listed.',
+        periods: [
+            {
+                from: BEGINNING,
+                inputText: 0.25,
+                inputAudio: null,
+                inputImage: 0.25,
+                output: 1.5,
+                outputImage: 30,
+                cachedInput: 0.025,
+            },
+        ],
+    },
+    // The image generation default until 2026-12-22 (since shut down); kept for old usage
     'imagen-4.0-fast-generate-001': {
         source: SOURCE,
         checkedOn: CHECKED,
@@ -114,7 +131,7 @@ export const AI_PRICES: Record<string, ModelPrice> = {
             },
         ],
     },
-    // DEFAULT_CONFIG ai_model_image_edit (generateContent that returns an image)
+    // The image edit default until 2026-12-22; kept for old usage
     'gemini-2.5-flash-image': {
         source: SOURCE,
         checkedOn: CHECKED,

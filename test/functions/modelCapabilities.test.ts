@@ -19,6 +19,7 @@ describe('supportsThinkingLevel', () => {
         'gemini-2.0-flash',
         'gemini-1.5-pro',
         'gemini-2.5-flash-image',
+        'gemini-3.1-flash-lite-image',
         'gemini-3-pro-image-preview',
         'gemini-2.5-flash-tts',
         'gemini-3.1-flash-live',

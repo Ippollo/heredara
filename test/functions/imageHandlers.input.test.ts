@@ -1,5 +1,5 @@
 /**
- * handleGenerateMemoryScape: input validation, and no Imagen fallback when a reference
+ * handleGenerateMemoryScape: input validation, and no photo-less fallback when a reference
  * photo was given but the image-edit model returned no image.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
@@ -20,7 +20,7 @@ vi.mock('../../functions/src/config', () => ({
     DEFAULT_CONFIG: {
         ai_model_creative: 'creative',
         ai_model_image_edit: 'edit',
-        ai_model_image_generation: 'imagen',
+        ai_model_image_generation: 'generate',
     },
 }));
 vi.mock('../../functions/aiService', () => ({ generateImage, getInitializedGenAIClient }));
@@ -34,7 +34,7 @@ const run = (data: any) => handleGenerateMemoryScape(data);
 
 beforeEach(() => {
     generateContent.mockReset();
-    generateImage.mockReset().mockResolvedValue({ data: 'IMAGEN' });
+    generateImage.mockReset().mockResolvedValue({ mimeType: 'image/png', data: 'GENERATED' });
     getInitializedGenAIClient.mockReset().mockReturnValue({ models: { generateContent } });
     generateContent.mockResolvedValue({ text: 'a quiet river' });
 });
@@ -75,9 +75,18 @@ describe('handleGenerateMemoryScape input', () => {
         expect(generateImage).not.toHaveBeenCalled();
     });
 
-    it('treats a null reference photo as none and uses Imagen', async () => {
+    it('treats a null reference photo as none and generates from the prompt alone', async () => {
         const result = await run({ entry, identityImage: null });
-        expect(result.data.data).toBe('IMAGEN');
+        // The type is the one the model returned, not an assumed one
+        expect(result).toEqual({
+            success: true,
+            data: { mimeType: 'image/png', data: 'GENERATED' },
+        });
+        expect(generateImage).toHaveBeenCalledWith({
+            model: 'generate',
+            prompt: 'a quiet river',
+            aspectRatio: '4:3',
+        });
         expect(generateContent).toHaveBeenCalledTimes(1);
     });
 });
@@ -87,7 +96,7 @@ describe('handleGenerateMemoryScape with a reference photo', () => {
         ['no candidates', {}],
         ['a text-only reply', { candidates: [{ content: { parts: [{ text: 'cannot' }] } }] }],
         ['a blocked reply', { candidates: [{ finishReason: 'IMAGE_SAFETY' }] }],
-    ])('fails with a plain message and no Imagen call on %s', async (_label, reply) => {
+    ])('fails with a plain message and no second image on %s', async (_label, reply) => {
         generateContent.mockResolvedValueOnce({ text: 'prompt' }).mockResolvedValueOnce(reply);
         await expect(run({ entry, identityImage: photo })).rejects.toMatchObject({
             code: 'failed-precondition',

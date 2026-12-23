@@ -193,8 +193,9 @@ Choose whichever best serves the emotional metaphor. If including a figure, use 
                 }
             }
         }
-        // No image came back (for example a safety refusal). Do not fall back to Imagen:
-        // that would cost a second model and make a picture without the person's face.
+        // No image came back (for example a safety refusal). Do not fall back to
+        // generating without the photo: that would cost a second image and make a picture
+        // without the person's face.
         logger.warn('[MemoryScape] The image edit model returned no image');
         throw new HttpsError(
             'failed-precondition',
@@ -205,21 +206,8 @@ Choose whichever best serves the emotional metaphor. If including a figure, use 
     const imageResult = await aiService.generateImage({
         model: imageGenModel,
         prompt: imagePrompt,
-        config: {
-            numberOfImages: 1,
-            aspectRatio: '4:3',
-            outputMimeType: 'image/jpeg',
-        },
+        aspectRatio: '4:3',
     });
 
-    const base64Data = imageResult.data;
-    if (!base64Data) throw new Error('No image generated');
-
-    return {
-        success: true,
-        data: {
-            mimeType: 'image/jpeg',
-            data: base64Data,
-        },
-    };
+    return { success: true, data: imageResult };
 }
