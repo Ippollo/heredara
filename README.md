@@ -62,9 +62,10 @@ the Firebase project can technically read the stored data.
 The optional 4-digit passcode is only an app lock. It hides the app behind a lock screen,
 and locks it again after 5 minutes idle. It encrypts nothing.
 
-AI processing runs on Vertex AI with service-account auth (zero data retention), and the
-data is not used to train models. The plain-language version is in
-[SECURITY.md](SECURITY.md).
+AI processing runs on Vertex AI with service-account auth, and the data is not used to train
+models. Request caching is turned off on the hosted project. This is not zero data retention:
+on standard Google Cloud terms, Google may keep requests its abuse checks flag for up to 90
+days. The plain-language version is in [SECURITY.md](SECURITY.md).
 
 ## AI usage limits
 
