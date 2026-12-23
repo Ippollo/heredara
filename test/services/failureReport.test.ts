@@ -2,7 +2,12 @@ import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from 'vite
 import * as Sentry from '@sentry/react';
 import { reportFailure } from '../../services/failureReport';
 import { callCloudFunction, analyzeEntry } from '../../services/geminiService';
-import { initLogging, logError, scrubBreadcrumb } from '../../services/loggingService';
+import {
+    initLogging,
+    logError,
+    scrubBreadcrumb,
+    scrubRequest,
+} from '../../services/loggingService';
 import { processAIRequest } from '../../services/firebaseConfig';
 import { captured, reportsOf, SECRET } from '../utils/sentryCapture';
 
@@ -160,7 +165,7 @@ describe('breadcrumbs and context', () => {
             expect(scrubBreadcrumb({ category, message: SECRET })).toBeNull();
         }
         const fetch = { category: 'fetch' };
-        expect(scrubBreadcrumb(fetch)).toBe(fetch);
+        expect(scrubBreadcrumb(fetch)).toEqual(fetch);
     });
 
     it('gives Sentry.init the breadcrumb filter', () => {
@@ -177,5 +182,48 @@ describe('breadcrumbs and context', () => {
         logError(error, { where: 'test' });
         expect(Sentry.setContext).not.toHaveBeenCalled();
         expect(capture).toHaveBeenCalledWith(error, { contexts: { custom: { where: 'test' } } });
+    });
+});
+
+describe('addresses in reports', () => {
+    it('drops the query string, so a Storage download token is never sent', () => {
+        const crumb = scrubBreadcrumb({
+            category: 'fetch',
+            data: {
+                url: 'https://firebasestorage.googleapis.com/v0/b/x/o/users%2Fu1%2Faudio%2Fe1?alt=media&token=SECRET',
+                status_code: 403,
+            },
+        });
+        expect(crumb?.data).toEqual({
+            url: 'https://firebasestorage.googleapis.com/v0/b/x/o/users%2Fu1%2Faudio%2Fe1',
+            status_code: 403,
+        });
+    });
+
+    it('hides a legacy portal key in navigation, the page address and the referrer', () => {
+        const crumb = scrubBreadcrumb({
+            category: 'navigation',
+            data: { from: '/legacy/SECRET', to: '/journal?q=SECRET#SECRET' },
+        });
+        expect(crumb?.data).toEqual({ from: '/legacy/[key]', to: '/journal' });
+
+        const request = {
+            url: 'https://app.example.com/legacy/SECRET?a=SECRET',
+            query_string: 'a=SECRET',
+            headers: { Referer: 'https://app.example.com/legacy/SECRET', 'User-Agent': 'UA' },
+        };
+        scrubRequest(request);
+        expect(JSON.stringify(request)).not.toContain('SECRET');
+        expect(request.headers['User-Agent']).toBe('UA');
+    });
+
+    it('cleans the page address of every event', () => {
+        vi.stubEnv('VITE_SENTRY_DSN', 'https://public@example.com/1');
+        vi.mocked(Sentry.init).mockClear();
+        initLogging();
+        const { beforeSend } = vi.mocked(Sentry.init).mock.calls[0][0] as any;
+        const event = beforeSend({ request: { url: 'https://a.example/legacy/SECRET' } }, {});
+        expect(event.request.url).toBe('https://a.example/legacy/[key]');
+        vi.unstubAllEnvs();
     });
 });

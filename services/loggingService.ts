@@ -26,12 +26,41 @@ export const isFirestoreStreamAbort = (reason: unknown): boolean => {
 };
 
 /**
+ * An address that is safe to report. The query string goes (a Storage download link carries
+ * a token that opens the file without signing in), and so does a legacy portal key.
+ */
+export const scrubUrl = (url: string): string =>
+    url.replace(/[?#].*$/s, '').replace(/(\/legacy\/)[^/]+/i, '$1[key]');
+
+/**
  * Drops breadcrumbs that could carry journal text: console output (logged errors quote
  * server messages) and clicks or typing (the recorded element path includes aria-label,
- * title and alt text).
+ * title and alt text). Cleans the addresses in the rest (requests and navigation).
  */
-export const scrubBreadcrumb = <T extends { category?: string }>(breadcrumb: T): T | null =>
-    breadcrumb.category === 'console' || breadcrumb.category?.startsWith('ui.') ? null : breadcrumb;
+export const scrubBreadcrumb = <T extends { category?: string; data?: { [key: string]: unknown } }>(
+    breadcrumb: T
+): T | null => {
+    if (breadcrumb.category === 'console' || breadcrumb.category?.startsWith('ui.')) return null;
+    if (!breadcrumb.data) return breadcrumb;
+    const data = { ...breadcrumb.data };
+    for (const key of ['url', 'from', 'to']) {
+        const value = data[key];
+        if (typeof value === 'string') data[key] = scrubUrl(value);
+    }
+    return { ...breadcrumb, data };
+};
+
+/** Cleans the page address and referrer that Sentry adds to every event. */
+export const scrubRequest = (request?: {
+    url?: string;
+    query_string?: unknown;
+    headers?: { [key: string]: string };
+}): void => {
+    if (!request) return;
+    if (request.url) request.url = scrubUrl(request.url);
+    delete request.query_string;
+    if (request.headers?.Referer) request.headers.Referer = scrubUrl(request.headers.Referer);
+};
 
 // Initialize Sentry - call this ONCE at app startup
 export const initLogging = () => {
@@ -67,6 +96,7 @@ export const initLogging = () => {
             if (event.user?.email) {
                 delete event.user.email;
             }
+            scrubRequest(event.request);
             return event;
         },
 
