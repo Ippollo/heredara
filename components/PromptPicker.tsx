@@ -11,6 +11,7 @@ import { BookOpenCheck, CheckCircle2, RefreshCw, X } from 'lucide-react';
 import type { LifePillar, PillarStatus, Prompt } from '../types';
 import { usePromptSet } from '../hooks/usePromptSet';
 import { useFocusTrap } from '../hooks/useFocusTrap';
+import { useSlowNotice } from '../hooks/useSlowNotice';
 import {
     LEGACY_FILTER_ID,
     LEGACY_TRAINING_PROMPTS,
@@ -108,6 +109,7 @@ const PromptPicker: React.FC<PromptPickerProps> = ({ selectedPromptId, onPick, o
     const activeFilter = filters.find((f) => f.id === activeFilterId) ?? null;
     const visiblePrompts = activeFilter ? allPrompts.filter(activeFilter.matches) : pillarPrompts;
     const isRefreshing = refreshStatus === 'refreshing';
+    const isSlow = useSlowNotice(isRefreshing);
 
     // Escape closes; Tab stays inside the sheet; focus goes back to the opener on close.
     useFocusTrap(panelRef, { onEscape: onClose });
@@ -124,7 +126,9 @@ const PromptPicker: React.FC<PromptPickerProps> = ({ selectedPromptId, onPick, o
     }, []);
 
     const statusMessage = isRefreshing
-        ? 'Finding new prompts for you…'
+        ? isSlow
+            ? 'Still working. This one is taking a while.'
+            : 'Finding new prompts for you…'
         : refreshStatus === 'failed'
           ? (refreshError ?? "Couldn't load new prompts. These are the ones you had.")
           : !canRefresh

@@ -14,6 +14,7 @@ import { ThinkingSparkle } from './ProcessingAnimations';
 
 import { useJournal } from '../contexts/JournalContext';
 import { useAiAccess } from '../hooks/useAiAccess';
+import { useSlowNotice } from '../hooks/useSlowNotice';
 import { isAnalyzedEntry } from '../services/utils';
 
 interface InsightsViewProps {
@@ -68,6 +69,7 @@ const InsightsView: React.FC<InsightsViewProps> = ({ onRefreshInsights }) => {
     // Failed and still-processing entries have no real analysis, so they stay out of stats.
     const entries = useMemo(() => allEntries.filter(isAnalyzedEntry), [allEntries]);
     const [isRefreshing, setIsRefreshing] = useState(false);
+    const isSlow = useSlowNotice(isRefreshing);
     const [expandedValueIndex, setExpandedValueIndex] = useState<number | null>(null);
 
     const stats = useMemo(() => {
@@ -178,6 +180,11 @@ const InsightsView: React.FC<InsightsViewProps> = ({ onRefreshInsights }) => {
                         <span className="text-xs font-bold uppercase tracking-widest text-amber-700 animate-pulse">
                             Analyzing your story...
                         </span>
+                        <p role="status" className="min-h-10 max-w-sm px-6 text-sm text-brand-600">
+                            {isSlow
+                                ? 'Still working. This one is taking a while. You can leave this page and come back.'
+                                : ''}
+                        </p>
                     </div>
                 ) : !hasThemes ? (
                     <div className="h-full flex flex-col items-center justify-center text-center text-brand-300 px-6 pb-20">
