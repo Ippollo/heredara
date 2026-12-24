@@ -22,6 +22,7 @@ import { useStatus } from '../components/StatusIndicator';
 import { logWarning } from '../services/loggingService';
 import { normalizeVoiceSettings } from '../services/voiceSettings';
 import { useTimeBasedCache } from '../hooks/useTimeBasedCache';
+import { useEntryBacklog, type EntryBacklog } from '../hooks/useEntryBacklog';
 import {
     processNewEntry as processNewEntryService,
     toFailedEntry,
@@ -49,6 +50,8 @@ interface JournalContextType {
     deleteEntryState: (id: string) => void;
     updateEntryState: (entry: JournalEntry, options?: { alreadySaved?: boolean }) => Promise<void>;
     addEntryState: (entry: JournalEntry) => Promise<void>;
+    /** Saved entries still waiting for their AI step, and the run that processes them. */
+    entryBacklog: EntryBacklog;
     clearEntries: () => void;
 
     // Settings
@@ -300,6 +303,8 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
         [dropGalleryImage]
     );
 
+    const { backlog: entryBacklog, cancelBacklog } = useEntryBacklog(entries, updateEntryState);
+
     const addEntryState = useCallback(async (entry: JournalEntry) => {
         setEntries((prev) => [entry, ...prev]);
         try {
@@ -356,7 +361,8 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setEntries([]);
         setEntriesLoaded(false);
         clearPendingResults();
-    }, []);
+        cancelBacklog();
+    }, [cancelBacklog]);
 
     const clearUserSettings = useCallback(() => {
         setVoiceSettings(DEFAULT_VOICE_SETTINGS);
@@ -389,6 +395,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
             deleteEntryState,
             updateEntryState,
             addEntryState,
+            entryBacklog,
             clearEntries,
             selectedInputId,
             setSelectedInputId,
@@ -418,6 +425,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
             deleteEntryState,
             updateEntryState,
             addEntryState,
+            entryBacklog,
             clearEntries,
             selectedInputId,
             setSelectedInputId,

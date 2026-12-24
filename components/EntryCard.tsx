@@ -22,6 +22,7 @@ import { getEntryAudio, getEntryImage, deleteEntryImage, deleteEntry } from '../
 import { generateMemoryScape } from '../services/geminiService';
 import { AI_WAITLIST_BASE_MESSAGE, getUsageLimitMessage } from '../services/usageLimitMessage';
 import { useAiAccess } from '../hooks/useAiAccess';
+import { useRetryInFlight } from '../hooks/useRetryInFlight';
 import { formatTime } from '../services/utils';
 import { getCachedImageUrl, updateCachedImage, removeCachedImage } from '../hooks/useImageCache';
 import { loadLastMedium } from './MemoryScapeControls';
@@ -85,7 +86,10 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
         const [lightboxOpen, setLightboxOpen] = useState(false);
         const [audioDuration, setAudioDuration] = useState(entry.duration || 0);
         const [currentTime, setCurrentTime] = useState(0);
-        const [busyLabel, setBusyLabel] = useState<string | null>(null);
+        const [ownBusyLabel, setBusyLabel] = useState<string | null>(null);
+        // A retry can also be started outside this card ("Process them all" on Home).
+        const retryInFlight = useRetryInFlight(entry.id);
+        const busyLabel = ownBusyLabel ?? (retryInFlight ? 'Processing...' : null);
         const [confirmEntryDelete, setConfirmEntryDelete] = useState(false);
         const [confirmImageDelete, setConfirmImageDelete] = useState(false);
         const [medium, setMedium] = useState<MemoryScapeMedium>(loadLastMedium);

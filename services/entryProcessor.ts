@@ -10,6 +10,7 @@ import { AiResponse, JournalEntry, ProcessingStage } from '../types';
 import { saveEntry } from './dbService';
 import { recordEntryIdForBlob } from './recordingSessionStore';
 import { reportFailure } from './failureReport';
+import { trackRetry } from './entryRetryTracker';
 import {
     AI_WAITLIST_BASE_MESSAGE,
     getUsageLimitMessage,
@@ -350,11 +351,22 @@ export async function processNewEntry(
  * (with the failed state) before the analysis, so a second failure keeps it; it is also
  * passed to `onTranscript` so the card can show it. Returns the finished entry. Throws
  * if it fails again; apart from that transcript, nothing stored is changed.
+ *
+ * If this entry is already being retried, nothing new starts: the running retry's promise
+ * is returned (and only the first caller's `onTranscript` is called).
  */
-export async function retryFailedEntry(
+export function retryFailedEntry(
     entry: JournalEntry,
-    options?: { onTranscript?: (entry: JournalEntry) => void | Promise<void> }
+    options?: RetryOptions
 ): Promise<JournalEntry> {
+    return trackRetry(entry.id, () => runRetry(entry, options));
+}
+
+interface RetryOptions {
+    onTranscript?: (entry: JournalEntry) => void | Promise<void>;
+}
+
+async function runRetry(entry: JournalEntry, options?: RetryOptions): Promise<JournalEntry> {
     const pending = pendingResults.get(entry.id);
     let finalEntry: JournalEntry;
     if (pending) {

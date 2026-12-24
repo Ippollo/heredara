@@ -14,10 +14,14 @@ vi.mock('../../services/dbService', () => db);
 vi.mock('../../services/firebaseConfig', () => ({
     fetchRemoteConfig: vi.fn().mockResolvedValue(undefined),
 }));
-const processor = vi.hoisted(() => ({ clearPendingResults: vi.fn() }));
+const processor = vi.hoisted(() => ({
+    clearPendingResults: vi.fn(),
+    retryFailedEntry: vi.fn(),
+}));
 vi.mock('../../services/entryProcessor', () => ({
     processNewEntry: vi.fn(),
     clearPendingResults: processor.clearPendingResults,
+    retryFailedEntry: processor.retryFailedEntry,
     toFailedEntry: vi.fn((e: JournalEntry) => ({
         ...e,
         isProcessing: false,
@@ -308,5 +312,42 @@ describe('JournalContext: sign-out', () => {
 
         expect(result.current.entries).toEqual([]);
         expect(processor.clearPendingResults).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('JournalContext: waiting entries', () => {
+    const failed = (id: string): JournalEntry => ({ ...entry(id, ''), processingStatus: 'failed' });
+    const load = async () => {
+        db.getAllEntries.mockResolvedValue([failed('a')]);
+        const { result } = renderHook(() => useJournal(), { wrapper });
+        await act(async () => {
+            await result.current.loadEntries();
+        });
+        return result;
+    };
+
+    it('a run updates the list without saving the entry a second time', async () => {
+        const result = await load();
+        expect(result.current.entryBacklog.waitingCount).toBe(1);
+        processor.retryFailedEntry.mockResolvedValue(entry('a', 'Done'));
+        await act(async () => {
+            await result.current.entryBacklog.processWaiting();
+        });
+        expect(result.current.entries[0].title).toBe('Done');
+        expect(result.current.entryBacklog.result?.done).toBe(1);
+        expect(db.saveEntry).not.toHaveBeenCalled();
+    });
+
+    it('clearEntries (sign-out) ends a run, and its late result is dropped', async () => {
+        const result = await load();
+        let finish!: (e: JournalEntry) => void;
+        processor.retryFailedEntry.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+        act(() => void result.current.entryBacklog.processWaiting());
+        expect(result.current.entryBacklog.progress).toEqual({ current: 1, total: 1 });
+
+        act(() => result.current.clearEntries());
+        await act(async () => finish(entry('a', 'Done')));
+        expect(result.current.entries).toEqual([]);
+        expect(result.current.entryBacklog).toMatchObject({ progress: null, result: null });
     });
 });

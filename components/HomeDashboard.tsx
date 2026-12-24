@@ -4,6 +4,7 @@ import Recorder from './Recorder';
 import LoadFailedNotice from './LoadFailedNotice';
 import AiWaitlistBanner from './AiWaitlistBanner';
 import ConfirmEmailBanner from './ConfirmEmailBanner';
+import EntryBacklogBanner from './EntryBacklogBanner';
 import { useJournal } from '../contexts/JournalContext';
 import { STATIC_PROMPTS, fromBiographerResponse, pickDailyPrompt } from '../services/promptCatalog';
 import { JournalEntry, Prompt } from '../types';
@@ -192,6 +193,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
                 </div>
 
                 <AiWaitlistBanner />
+                <EntryBacklogBanner />
                 <ConfirmEmailBanner />
 
                 {/* MAIN CONTENT AREA */}
