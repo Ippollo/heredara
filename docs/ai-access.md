@@ -43,6 +43,27 @@ An email is resolved with `getAuth().getUserByEmail`; a uid is checked with `get
 
 `--waitlist` shows who is waiting: every Auth account without `granted: true`, oldest sign-up first, after a count. Each line has the uid, email and sign-up date (UTC), plus any of `revoked` (had access, then lost it), `unverified` (email not verified) and `disabled`. It only reads.
 
+## Sign-up alert
+
+The `logNewSignUp` function (`functions/signUpLog.ts`) runs when an account is created and logs `[SignUp] New account` with the uid. It logs no email, name or journal content. A log-based alert in Google Cloud turns that line into an email to the operator; there is no mail service and no key.
+
+Set it up once per project, after deploying the function:
+
+1. In the Google Cloud console, open **Logging > Logs Explorer** for the project, paste this into the query box and click **Run query**:
+
+    ```
+    resource.type="cloud_function"
+    resource.labels.function_name="logNewSignUp"
+    "[SignUp] New account"
+    ```
+
+2. In the results toolbar, choose **Actions > Create log alert**.
+3. Name it "New Heredara sign-up". In the documentation box, note the `--waitlist` command above, since the alert doesn't say who signed up.
+4. Keep the query. Set a short time between notifications (such as 5 minutes) and an autoclose duration of 30 minutes.
+5. Under notification channels, choose **Manage notification channels**, add your email address, then select it and save.
+
+To test it, create a throwaway account in the app and wait for the email, then delete the account in Settings > Privacy & Data. Several sign-ups close together may arrive as one email, so check `--waitlist` rather than counting emails.
+
 ## Rollout order
 
 1. **Before deploying**, grant the owner and every current tester (the script writes Firestore directly; it works before the functions deploy). Check with `--list`.

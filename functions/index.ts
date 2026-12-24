@@ -55,6 +55,8 @@ export { onEntryDeleted } from './entryFileCleanup';
 // Account deletion: the deleteAccount callable and the cleanupUserData Auth onDelete
 // trigger (still v1), both running deleteAllUserData.
 export { deleteAccount, cleanupUserData } from './accountDeletion';
+// Logs each new account (uid only) for the operator's sign-up alert
+export { logNewSignUp } from './signUpLog';
 
 // Initialize Firebase Admin
 if (!getApps().length) {
