@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import type { BiographerResponse, JournalEntry, Prompt } from '../../types';
 
 const mocks = vi.hoisted(() => ({
@@ -20,6 +20,7 @@ vi.mock('../../contexts/JournalContext', () => ({
 
 import PromptPicker from '../../components/PromptPicker';
 import { LEGACY_TRAINING_PROMPTS, STATIC_PROMPTS } from '../../services/promptCatalog';
+import { SLOW_NOTICE_DELAY_MS } from '../../hooks/useSlowNotice';
 
 const entry = (i: number): JournalEntry => ({
     id: `e${i}`,
@@ -175,5 +176,47 @@ describe('PromptPicker', () => {
         expect(await screen.findByText(/Couldn't load new prompts/)).toBeInTheDocument();
         expect(listItems()).toHaveLength(5);
         expect(mocks.setBiographerCache).not.toHaveBeenCalled();
+    });
+
+    describe('a slow refresh', () => {
+        const NOTE = 'Still working. This one is taking a while.';
+        const advance = (ms: number) => act(async () => void vi.advanceTimersByTime(ms));
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it.each(['finishes', 'fails'])(
+            'says so after 30 seconds, until the refresh %s',
+            async (outcome) => {
+                journalState.entries = entries(5);
+                let settle!: () => void;
+                mocks.getBiographerAnalysis.mockReturnValue(
+                    new Promise((resolve, reject) => {
+                        settle = () =>
+                            outcome === 'finishes'
+                                ? resolve(aiResponse)
+                                : reject(new Error('nope'));
+                    })
+                );
+                renderPicker();
+                await waitFor(() => expect(listItems()).toHaveLength(5));
+
+                vi.useFakeTimers();
+                await act(async () => {
+                    fireEvent.click(screen.getByRole('button', { name: /New prompts/ }));
+                });
+                const status = screen.getByRole('status');
+                await advance(SLOW_NOTICE_DELAY_MS - 1);
+                expect(status).toHaveTextContent('Finding new prompts for you…');
+                await advance(1);
+                expect(status).toHaveTextContent(NOTE);
+
+                // The dynamic import of the service resolves outside the fake clock.
+                vi.useRealTimers();
+                await waitFor(() => expect(mocks.getBiographerAnalysis).toHaveBeenCalled());
+                await act(async () => settle());
+                expect(screen.queryByText(NOTE)).toBeNull();
+            }
+        );
     });
 });

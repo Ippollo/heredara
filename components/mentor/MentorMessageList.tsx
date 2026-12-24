@@ -5,6 +5,7 @@
 import React from 'react';
 import { User, Compass, Bookmark } from 'lucide-react';
 import { ChatMessage, isErrorMessage } from '../../hooks/useMentorChat';
+import { useSlowNotice } from '../../hooks/useSlowNotice';
 
 interface MentorMessageListProps {
     messages: ChatMessage[];
@@ -12,27 +13,35 @@ interface MentorMessageListProps {
     onPinMessage: (id: string, text: string) => void;
 }
 
-// Sub-component: Thinking Indicator
-const ThinkingIndicator: React.FC = () => (
-    <div className="max-w-3xl mx-auto w-full animate-in fade-in duration-300 my-4">
-        <div className="pl-5">
-            <div className="flex items-center gap-1.5 h-8 opacity-60">
-                <div
-                    className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
-                    style={{ animationDelay: '0ms', animationDuration: '1s' }}
-                />
-                <div
-                    className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
-                    style={{ animationDelay: '150ms', animationDuration: '1s' }}
-                />
-                <div
-                    className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
-                    style={{ animationDelay: '300ms', animationDuration: '1s' }}
-                />
+// Sub-component: Thinking Indicator. Mounted only while a reply is pending.
+const ThinkingIndicator: React.FC = () => {
+    const isSlow = useSlowNotice(true);
+
+    return (
+        <div className="max-w-3xl mx-auto w-full animate-in fade-in duration-300 my-4">
+            <div className="pl-5">
+                <div className="flex items-center gap-1.5 h-8 opacity-60">
+                    <div
+                        className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
+                        style={{ animationDelay: '0ms', animationDuration: '1s' }}
+                    />
+                    <div
+                        className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
+                        style={{ animationDelay: '150ms', animationDuration: '1s' }}
+                    />
+                    <div
+                        className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-bounce"
+                        style={{ animationDelay: '300ms', animationDuration: '1s' }}
+                    />
+                </div>
+                {/* Its space is held from the start, so nothing moves or ends up below the fold. */}
+                <p role="status" className="min-h-10 sm:min-h-5 text-sm leading-5 text-brand-600">
+                    {isSlow ? 'Still thinking. This one is taking a while.' : ''}
+                </p>
             </div>
         </div>
-    </div>
-);
+    );
+};
 
 const MentorMessageList: React.FC<
     MentorMessageListProps & { isTyping: boolean; messagesEndRef: React.RefObject<HTMLDivElement> }
