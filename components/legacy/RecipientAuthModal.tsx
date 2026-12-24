@@ -132,7 +132,7 @@ export const RecipientAuthModal: React.FC<RecipientAuthModalProps> = ({
                     <form onSubmit={handleSubmit} className="space-y-4">
                         {error && (
                             <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-center gap-2 border border-red-200">
-                                <AlertCircle size={16} />
+                                <AlertCircle size={16} className="shrink-0" />
                                 {error}
                             </div>
                         )}

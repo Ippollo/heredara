@@ -199,7 +199,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                         role="alert"
                                         className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-center gap-2"
                                     >
-                                        <AlertCircle size={16} />
+                                        <AlertCircle size={16} className="shrink-0" />
                                         {error}
                                     </div>
                                 )}
@@ -312,7 +312,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                                         role="alert"
                                         className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-center gap-2"
                                     >
-                                        <AlertCircle size={16} />
+                                        <AlertCircle size={16} className="shrink-0" />
                                         {error}
                                     </div>
                                 )}
