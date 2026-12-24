@@ -151,6 +151,7 @@ vi.mock('../../functions/handlers/searchHandlers', () => ({
 vi.mock('../../functions/legacyPublicApi', () => ({ legacyPortalApi: vi.fn() }));
 vi.mock('../../functions/legacyPortalIndexSync', () => ({ onLegacyConfigChange: vi.fn() }));
 vi.mock('../../functions/entryFileCleanup', () => ({ onEntryDeleted: vi.fn() }));
+vi.mock('../../functions/signUpLog', () => ({ logNewSignUp: vi.fn() }));
 vi.mock('../../functions/accountDeletion', () => ({
     deleteAccount: vi.fn(),
     cleanupUserData: vi.fn(),
