@@ -390,7 +390,9 @@ const JournalView: React.FC<JournalViewProps> = ({ autoExpandId: propsAutoExpand
     };
 
     return (
-        <div className="flex flex-col h-full overflow-hidden">
+        // On phones the whole page scrolls, so the header moves away and leaves the screen to the
+        // entries. From md the header stays put and only the content below it scrolls.
+        <div className="flex flex-col h-full overflow-x-hidden overflow-y-auto custom-scrollbar md:overflow-hidden">
             {/* --- Top Navigation Bar --- */}
             <div className="shrink-0 flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6 relative">
                 {/* Left: Title */}
@@ -428,7 +430,7 @@ const JournalView: React.FC<JournalViewProps> = ({ autoExpandId: propsAutoExpand
             </div>
 
             {/* --- Main Content Area --- */}
-            <div className="flex-1 overflow-y-auto custom-scrollbar relative pr-2">
+            <div className="shrink-0 relative md:flex-1 md:min-h-0 md:overflow-y-auto custom-scrollbar md:pr-2">
                 <div className="max-w-5xl mx-auto pb-24">
                     {entriesLoadFailed && (
                         <LoadFailedNotice onRetry={loadEntries} className="mb-6" />
@@ -462,7 +464,7 @@ const JournalView: React.FC<JournalViewProps> = ({ autoExpandId: propsAutoExpand
                             {Object.entries(groupedEntries).map(([period, groupEntries]) => (
                                 <div
                                     key={period}
-                                    className="relative pl-8 md:pl-12 border-l-2 border-brand-100 ml-4 md:ml-0"
+                                    className="relative pl-4 md:pl-12 border-l-2 border-brand-100 ml-2 md:ml-0"
                                 >
                                     {/* Timeline Dot & Header */}
                                     <div className="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-brand-200 border-4 border-[#fdf8f6]"></div>
