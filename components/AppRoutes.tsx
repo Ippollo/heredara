@@ -13,12 +13,13 @@ import type { ViewState } from './viewState';
 import { useJournal } from '../contexts/JournalContext';
 import { profileToLifeThemes } from '../services/utils/lifeThemes';
 import { getUsageLimitMessage } from '../services/usageLimitMessage';
+import { loadView } from '../services/loadView';
 import { useStatus } from './StatusIndicator';
 
 // Lazy load heavy view components
-const MentorChat = lazy(() => import('./MentorChat'));
-const JournalView = lazy(() => import('./JournalView'));
-const InsightsView = lazy(() => import('./InsightsView'));
+const MentorChat = lazy(() => loadView(() => import('./MentorChat')));
+const JournalView = lazy(() => loadView(() => import('./JournalView')));
+const InsightsView = lazy(() => loadView(() => import('./InsightsView')));
 
 export type { ViewState } from './viewState';
 

@@ -150,7 +150,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
 
 - Entry display via `EntryCard.tsx` (large, feature-rich: audio playback, image gallery, edit/delete, memory scape)
 - View routing via `AppRoutes.tsx` (custom history-based routing, no React Router)
-- Lazy-loaded view components with Suspense fallback to reduce bundle size
+- Lazy-loaded view components with Suspense fallback to reduce bundle size. Wrap each import in `loadView` (`services/loadView.ts`): a deploy removes the old build files, so a tab opened before it reloads once to get the new version, after any recording, save or entry processing has finished
 - Modal/overlay components: `SettingsModal`, `AuthModal`, `VoiceProfileModal`, `OnboardingTour`
 
 **Service Layer:**
@@ -193,7 +193,7 @@ firebase functions:log -n 50   # View recent Cloud Function logs
 - **Code Splitting:** Manual chunks for firebase and icons to optimize load times
 - **Deployment:** Firebase Hosting + Cloud Functions
     - `firebase deploy` deploys everything (hosting, functions, Firestore/Storage rules)
-    - Rewrite rules: `/api/legacy/*` → `legacyPortalApi` function; all others → `/index.html`
+    - Rewrite rules: `/api/legacy/*` → `legacyPortalApi` function; all others → `/index.html`, except `/assets/**`, where a missing file is a 404
 
 ## Key Dependencies and Libraries
 

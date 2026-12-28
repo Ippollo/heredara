@@ -12,6 +12,7 @@ vi.mock('../../services/geminiService', () => ({
     analyzeTranscript: vi.fn(),
 }));
 
+import { isActivityInProgress } from '../../services/activityTracker';
 import {
     processNewEntry,
     retryFailedEntry,
@@ -141,6 +142,24 @@ describe('entryProcessor recordings in two steps', () => {
         expect(transcribeEntry).toHaveBeenCalledWith(id);
         expect(analyzeTranscript).toHaveBeenCalledWith(spokenWords, undefined);
         expect(analyzeEntry).not.toHaveBeenCalled();
+    });
+
+    it('counts as activity from start to finish, so the app does not reload in between', async () => {
+        const analysisCall = deferred<TranscriptAnalysis>();
+        vi.mocked(transcribeEntry).mockResolvedValue(spokenWords);
+        vi.mocked(analyzeTranscript).mockReturnValue(analysisCall.promise);
+        const audio = new Blob(['audio'], { type: 'audio/webm' });
+
+        expect(isActivityInProgress()).toBe(false);
+        const pending = processNewEntry(audio, 5, makeCallbacks().callbacks);
+        expect(isActivityInProgress()).toBe(true);
+        await flush();
+        expect(analyzeTranscript).toHaveBeenCalled();
+        expect(isActivityInProgress()).toBe(true);
+
+        analysisCall.resolve(analysis);
+        await pending;
+        expect(isActivityInProgress()).toBe(false);
     });
 
     it('shows and saves the transcript before the analysis completes', async () => {

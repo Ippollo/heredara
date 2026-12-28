@@ -28,11 +28,12 @@ import {
 } from '../../services/legacyService';
 import { useAuth } from '../../contexts/AuthContext';
 import { logoutUser } from '../../services/authService';
+import { loadView } from '../../services/loadView';
 import { RecipientAuthModal } from './RecipientAuthModal';
 
 // Lazy load the CloneChatView
-const CloneChatView = lazy(() => import('./CloneChatView'));
-const LegacyJournalView = lazy(() => import('./LegacyJournalView'));
+const CloneChatView = lazy(() => loadView(() => import('./CloneChatView')));
+const LegacyJournalView = lazy(() => loadView(() => import('./LegacyJournalView')));
 
 interface LegacyPortalProps {
     accessKey: string;
