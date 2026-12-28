@@ -304,12 +304,12 @@ const Recorder: React.FC<RecorderProps> = ({
 
             {/* Main Interface */}
             <div
-                className={`flex-1 relative flex flex-col h-full overflow-hidden transition-colors duration-500 ease-in-out ${isDark ? 'bg-brand-900' : 'bg-white'}`}
+                className={`flex-1 relative flex flex-col overflow-hidden transition-colors duration-500 ease-in-out ${isDark ? 'bg-brand-900' : 'bg-white'}`}
             >
-                <div className="flex-1 relative w-full h-full">
-                    {/* Audio Mode */}
+                <div className="flex-1 relative w-full flex flex-col">
+                    {/* Audio Mode. In the normal flow, so its height sets the box's minimum. */}
                     <div
-                        className={`absolute inset-0 transition-all duration-500 ease-in-out ${mode === 'audio' ? 'opacity-100 translate-y-0 visible z-10' : 'opacity-0 -translate-y-4 invisible z-0 pointer-events-none'}`}
+                        className={`relative flex-1 flex flex-col transition-all duration-500 ease-in-out ${mode === 'audio' ? 'opacity-100 translate-y-0 visible z-10' : 'opacity-0 -translate-y-4 invisible z-0 pointer-events-none'}`}
                     >
                         <RecorderAudioMode
                             recorderState={recorderState}

@@ -53,7 +53,7 @@ const RecorderAudioMode: React.FC<RecorderAudioModeProps> = ({
         : 'bg-brand-50 text-brand-600 hover:bg-brand-100 border border-brand-200 shadow-md';
 
     return (
-        <div className="absolute inset-0 flex flex-col items-center justify-center p-6">
+        <div className="relative flex-1 flex flex-col items-center justify-center p-6">
             {/* Background Visualizer */}
             <div className="absolute inset-0 z-0 opacity-40">
                 <AudioVisualizer
@@ -123,17 +123,18 @@ const RecorderAudioMode: React.FC<RecorderAudioModeProps> = ({
                         </p>
                     </div>
                 ) : (
-                    // Idle State. On phones the box is only ~275px tall above the toolbar,
-                    // so a smaller button and tighter gaps leave room above the button.
-                    <div className="flex flex-col items-center gap-4 sm:gap-6">
+                    // Idle State. On phones and short windows (a tablet in landscape, a small
+                    // laptop) the box is only ~280px tall above the toolbar, so a smaller
+                    // button and tighter gaps leave room above the button.
+                    <div className="flex flex-col items-center gap-4 sm:tall:gap-6">
                         <button
                             aria-label="Start recording"
                             onClick={onStartRecording}
-                            className={`group relative flex items-center justify-center w-24 h-24 sm:w-32 sm:h-32 rounded-full transition-all duration-300 active:scale-95 ${micButtonClass}`}
+                            className={`group relative flex items-center justify-center w-24 h-24 sm:tall:w-32 sm:tall:h-32 rounded-full transition-all duration-300 active:scale-95 ${micButtonClass}`}
                             title="Start Recording"
                         >
                             <div className="absolute inset-0 rounded-full border-2 border-white/20 animate-ping opacity-20 group-hover:opacity-40" />
-                            <Mic className="w-10 h-10 sm:w-12 sm:h-12" />
+                            <Mic className="w-10 h-10 sm:tall:w-12 sm:tall:h-12" />
                         </button>
                         <div className="text-center">
                             <p className={`text-xl font-serif font-bold mb-1 ${textColor}`}>

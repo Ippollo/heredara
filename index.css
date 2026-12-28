@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* `tall:` applies when the window is tall enough for full-size Home controls. */
+@custom-variant tall (@media (min-height: 860px));
+
 /* Edge Browser Compatibility Fix for Settings Modal */
 /* Tailwind v4 responsive flex-direction variants don't work correctly in Edge */
 @media (min-width: 768px) {
