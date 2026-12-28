@@ -54,21 +54,48 @@ describe.each(MODALS)('%s Google sign-in failures', (name, modal) => {
         if (name === 'AuthModal') expect(screen.getByRole('alert')).toHaveTextContent(BLOCKED);
     });
 
-    it('notes the in-app browser before any attempt, without an alert', () => {
-        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IN_APP_UA);
-        render(modal());
-        expect(screen.getByText(IN_APP_BROWSER_MESSAGE)).toBeInTheDocument();
-        expect(screen.queryByRole('alert')).toBeNull();
-        expect(google()).toBeEnabled();
+    describe('inside another app', () => {
+        const writeText = vi.fn();
+        beforeEach(() => {
+            vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IN_APP_UA);
+            Object.defineProperty(navigator, 'clipboard', {
+                value: { writeText },
+                configurable: true,
+            });
+        });
+        afterEach(() => {
+            Reflect.deleteProperty(navigator, 'clipboard');
+        });
+
+        it('replaces the Google button with the note and keeps email sign-in', () => {
+            const { container } = render(modal());
+            expect(screen.queryByRole('button', { name: 'Continue with Google' })).toBeNull();
+            expect(screen.getByText(IN_APP_BROWSER_MESSAGE)).toBeInTheDocument();
+            expect(container.querySelector('input[type="email"]')).not.toBeNull();
+            expect(container.querySelector('input[type="password"]')).not.toBeNull();
+        });
+
+        it('copies the full address of this page', async () => {
+            writeText.mockResolvedValueOnce(undefined);
+            render(modal());
+            fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+            expect(await screen.findByText(/Link copied/)).toBeInTheDocument();
+            expect(writeText).toHaveBeenCalledWith(window.location.href);
+        });
+
+        it('shows the link to copy by hand when copying fails', async () => {
+            writeText.mockRejectedValueOnce(new Error('denied'));
+            render(modal());
+            fireEvent.click(screen.getByRole('button', { name: 'Copy link' }));
+            expect(await screen.findByLabelText('Link to this page')).toHaveValue(
+                window.location.href
+            );
+        });
     });
 
-    it('does not show the in-app sentence twice after a failure', async () => {
-        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(IN_APP_UA);
+    it('keeps the Google button in a normal browser', () => {
         render(modal());
-        await failGoogle('auth/popup-closed-by-user');
-        expect(screen.getAllByText(IN_APP_BROWSER_MESSAGE)).toHaveLength(1);
-        if (name === 'AuthModal') {
-            expect(screen.getByRole('alert')).toHaveTextContent(IN_APP_BROWSER_MESSAGE);
-        }
+        expect(google()).toBeEnabled();
+        expect(screen.queryByRole('button', { name: 'Copy link' })).toBeNull();
     });
 });

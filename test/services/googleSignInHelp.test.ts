@@ -1,9 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import {
-    googleSignInErrorMessage,
-    isInAppBrowser,
-    IN_APP_BROWSER_MESSAGE,
-} from '../../services/utils/googleSignInHelp';
+import { googleSignInErrorMessage, isInAppBrowser } from '../../services/utils/googleSignInHelp';
 
 const IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15';
 const ANDROID_WEBKIT = 'AppleWebKit/537.36 (KHTML, like Gecko)';
@@ -84,9 +80,9 @@ const GENERIC = "Google sign-in didn't work. Try again, or use your email below.
 const NETWORK = "Can't reach the server. Check your connection.";
 const TOO_MANY = 'Too many attempts. Try again later.';
 
-describe('googleSignInErrorMessage in a normal browser', () => {
+describe('googleSignInErrorMessage', () => {
     it.each(CLOSED)('shows nothing for %s', (code) => {
-        expect(googleSignInErrorMessage({ code }, false)).toBeNull();
+        expect(googleSignInErrorMessage({ code })).toBeNull();
     });
 
     it.each([
@@ -100,33 +96,13 @@ describe('googleSignInErrorMessage in a normal browser', () => {
         ['auth/web-storage-unsupported', UNSUPPORTED],
         ['auth/internal-error', GENERIC],
     ])('explains %s', (code, message) => {
-        expect(googleSignInErrorMessage({ code }, false)).toBe(message);
+        expect(googleSignInErrorMessage({ code })).toBe(message);
     });
 
     it.each([new Error('boom'), undefined, null, 'oops'])(
         'uses the general message for %s',
         (error) => {
-            expect(googleSignInErrorMessage(error, false)).toBe(GENERIC);
+            expect(googleSignInErrorMessage(error)).toBe(GENERIC);
         }
     );
-});
-
-describe('googleSignInErrorMessage in an in-app browser', () => {
-    it.each([
-        ...CLOSED,
-        'auth/popup-blocked',
-        'auth/operation-not-supported-in-this-environment',
-        'auth/web-storage-unsupported',
-        'auth/internal-error',
-        undefined,
-    ])('points to another browser for %s', (code) => {
-        expect(googleSignInErrorMessage({ code }, true)).toBe(IN_APP_BROWSER_MESSAGE);
-    });
-
-    it.each([
-        ['auth/network-request-failed', NETWORK],
-        ['auth/too-many-requests', TOO_MANY],
-    ])('keeps the specific message for %s', (code, message) => {
-        expect(googleSignInErrorMessage({ code }, true)).toBe(message);
-    });
 });

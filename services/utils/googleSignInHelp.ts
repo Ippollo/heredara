@@ -1,10 +1,10 @@
 /**
  * What to tell the person when "Continue with Google" fails, and detection of the
- * in-app browsers (social apps, Android WebView) where Google often blocks sign-in.
+ * in-app browsers (social apps, Android WebView), where the Google button is not offered.
  */
 
 export const IN_APP_BROWSER_MESSAGE =
-    "Google sign-in often doesn't work inside other apps. Use your email below, or open this page in Safari or Chrome.";
+    "Google sign-in doesn't work inside other apps. To use it, open this page in Safari or Chrome.";
 
 const POPUP_BLOCKED_MESSAGE =
     'Your browser blocked the Google window. Allow pop-ups for this site and try again, or use your email below.';
@@ -22,18 +22,14 @@ export const isInAppBrowser = (userAgent: string = navigator.userAgent): boolean
     IN_APP_BROWSER_PATTERN.test(userAgent);
 
 /** Returns null when there is nothing to show (the person closed the Google window). */
-export const googleSignInErrorMessage = (
-    error: unknown,
-    inApp: boolean = isInAppBrowser()
-): string | null => {
+export const googleSignInErrorMessage = (error: unknown): string | null => {
     const code = (error as { code?: unknown } | null | undefined)?.code;
 
-    if (code === 'auth/network-request-failed') return NETWORK_MESSAGE;
-    if (code === 'auth/too-many-requests') return TOO_MANY_REQUESTS_MESSAGE;
-    // Includes a closed window: in these apps it often closes by itself.
-    if (inApp) return IN_APP_BROWSER_MESSAGE;
-
     switch (code) {
+        case 'auth/network-request-failed':
+            return NETWORK_MESSAGE;
+        case 'auth/too-many-requests':
+            return TOO_MANY_REQUESTS_MESSAGE;
         case 'auth/popup-closed-by-user':
         case 'auth/cancelled-popup-request':
         case 'auth/user-cancelled':

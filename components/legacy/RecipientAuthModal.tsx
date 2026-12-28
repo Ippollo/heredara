@@ -7,11 +7,8 @@
 
 import React, { useState } from 'react';
 import { signUpWithEmail, signInWithEmail, signInWithGoogle } from '../../services/authService';
-import {
-    googleSignInErrorMessage,
-    isInAppBrowser,
-    IN_APP_BROWSER_MESSAGE,
-} from '../../services/utils/googleSignInHelp';
+import { googleSignInErrorMessage, isInAppBrowser } from '../../services/utils/googleSignInHelp';
+import { InAppBrowserNotice } from '../InAppBrowserNotice';
 import { Mail, Lock, AlertCircle, Loader2 } from 'lucide-react';
 
 interface RecipientAuthModalProps {
@@ -69,8 +66,7 @@ export const RecipientAuthModal: React.FC<RecipientAuthModalProps> = ({
         }
     };
 
-    // The error box says the same thing after a failed attempt, so only one of them shows.
-    const showInAppNote = isInAppBrowser() && error !== IN_APP_BROWSER_MESSAGE;
+    const inAppBrowser = isInAppBrowser();
 
     return (
         <div className="w-full max-w-md mx-auto">
@@ -86,8 +82,10 @@ export const RecipientAuthModal: React.FC<RecipientAuthModalProps> = ({
                 </div>
 
                 <div className="p-6 space-y-5">
-                    <div className="space-y-2">
-                        {/* Google Button */}
+                    {/* Google Button */}
+                    {inAppBrowser ? (
+                        <InAppBrowserNotice />
+                    ) : (
                         <button
                             onClick={handleGoogleSignIn}
                             disabled={isSubmitting}
@@ -113,12 +111,7 @@ export const RecipientAuthModal: React.FC<RecipientAuthModalProps> = ({
                             </svg>
                             {isSubmitting ? 'Connecting...' : 'Continue with Google'}
                         </button>
-                        {showInAppNote && (
-                            <p className="text-xs text-center text-brand-600">
-                                {IN_APP_BROWSER_MESSAGE}
-                            </p>
-                        )}
-                    </div>
+                    )}
 
                     <div className="relative flex items-center justify-center">
                         <div className="absolute inset-0 flex items-center">
