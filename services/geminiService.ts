@@ -15,7 +15,7 @@ import { getProfilePhoto } from './dbService';
 import { blobToBase64 } from './audioUtils';
 import { processAIRequest } from './firebaseConfig';
 import { HttpsCallableResult } from 'firebase/functions';
-import { isUsageLimitError } from './usageLimitMessage';
+import { isNoResponseError, isUsageLimitError } from './usageLimitMessage';
 import { reportFailure } from './failureReport';
 
 // Every action that runs a model waits as long as the function may run (540 s). Giving up sooner leaves the server call
@@ -60,6 +60,7 @@ export const callCloudFunction = async <T>(
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : 'Unknown error';
         console.error(`Cloud Function Error (${action}):`, message);
+        if (isNoResponseError(error)) failureCode = 'no-response';
         // The one report of an AI failure: callers must not report it again.
         reportFailure('AI call', action, error, {
             code: failureCode,
