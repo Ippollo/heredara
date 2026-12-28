@@ -8,6 +8,26 @@
             content="default-src 'self'; script-src 'self' 'unsafe-inline' https://apis.google.com https://www.google.com https://www.gstatic.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://www.google.com https://fonts.gstatic.com https://lh3.googleusercontent.com; connect-src 'self' https://*.firebaseio.com https://firestore.googleapis.com https://firebasestorage.googleapis.com https://firebaseremoteconfig.googleapis.com https://firebaseinstallations.googleapis.com https://content-firebaseappcheck.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com wss://*.firebaseio.com https://us-central1-%VITE_FIREBASE_PROJECT_ID%.cloudfunctions.net https://*.cloudfunctions.net https://www.google.com https://www.recaptcha.net https://*.ingest.us.sentry.io; frame-src 'self' https://*.firebaseapp.com https://apis.google.com https://www.google.com https://recaptcha.google.com https://www.recaptcha.net; media-src 'self' blob: https://firebasestorage.googleapis.com https://storage.googleapis.com/%VITE_FIREBASE_STORAGE_BUCKET%/; object-src 'none';"
         />
         <title>Heredara</title>
+        <meta
+            name="description"
+            content="A voice-first journal for your stories. Record or write your memories, and AI helps you keep them."
+        />
+        <!-- Link preview card. Legacy portal links serve this page too, so keep it general and
+             add no og:url (it would point every shared link at one address). Previews need a
+             full image address: change the domain if you host your own copy. -->
+        <meta property="og:type" content="website" />
+        <meta property="og:site_name" content="Heredara" />
+        <meta property="og:title" content="Heredara" />
+        <meta
+            property="og:description"
+            content="A voice-first journal for your stories. Record or write your memories, and AI helps you keep them."
+        />
+        <meta property="og:image" content="https://app.heredara.com/og-image.png" />
+        <meta property="og:image:type" content="image/png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta property="og:image:alt" content="Heredara: a voice-first journal for your stories" />
+        <meta name="twitter:card" content="summary_large_image" />
         <link rel="manifest" href="/manifest.webmanifest" />
         <meta name="theme-color" content="#725548" />
         <link rel="icon" type="image/svg+xml" href="/favicon.svg" />

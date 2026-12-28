@@ -179,3 +179,25 @@ describe('manifest and index.html', () => {
         expect(html).toContain('http-equiv="Content-Security-Policy"');
     });
 });
+
+describe('link preview card', () => {
+    const html = readFileSync('index.html', 'utf8');
+    const og = (name: string) =>
+        new RegExp(`property="og:${name}"\\s+content="([^"]*)"`).exec(html)?.[1];
+
+    it('has a title, a description and a full image address whose file exists', () => {
+        expect(og('title')).toBe('Heredara');
+        expect(og('description')).toBeTruthy();
+        const image = new URL(og('image') ?? '');
+        expect(image.protocol).toBe('https:');
+        expect(existsSync('public' + image.pathname)).toBe(true);
+    });
+    it('states the real image size', () => {
+        const png = readFileSync('public/og-image.png');
+        expect(og('image:width')).toBe(String(png.readUInt32BE(16)));
+        expect(og('image:height')).toBe(String(png.readUInt32BE(20)));
+    });
+    it('has no og:url, since legacy portal links serve the same page', () => {
+        expect(og('url')).toBeUndefined();
+    });
+});
