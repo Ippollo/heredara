@@ -435,6 +435,32 @@ describe('EntryCard', () => {
             expect(saveEntry).not.toHaveBeenCalled();
         });
 
+        it.each([
+            ['a dropped connection', 'internal', /connection dropped before your image arrived/],
+            ['a server error', 'Model failed', "Couldn't create the image. Please try again."],
+        ])('explains %s', async (_name, message, shown) => {
+            vi.mocked(getConfigBoolean).mockImplementation(() => true);
+            vi.mocked(generateMemoryScape).mockRejectedValue(
+                Object.assign(new Error(message), { code: 'functions/internal' })
+            );
+            render(
+                <StatusProvider>
+                    <EntryCard
+                        entry={mockEntry}
+                        onEntryDeleted={mockOnEntryDeleted}
+                        onEntryUpdated={mockOnEntryUpdated}
+                        defaultExpanded={true}
+                    />
+                </StatusProvider>
+            );
+
+            fireEvent.click(screen.getByRole('button', { name: 'Create image' }));
+
+            expect(screen.getByText(/Keep Heredara open until/)).toBeInTheDocument();
+            expect(await screen.findByText(shown)).toBeInTheDocument();
+            expect(screen.queryByText(/Keep Heredara open until/)).not.toBeInTheDocument();
+        });
+
         it('uploads a photo through a plain image input that does not force the camera', () => {
             const { container } = renderExpanded();
 

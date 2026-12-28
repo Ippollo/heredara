@@ -184,6 +184,8 @@ Optional parameters that are not in the defaults:
 
 - `ai_thinking_level_<task>` overrides the thinking level for one task. The tasks are
   `biographer`, `themes`, `archivist`, `singleEntry`, `creative`, `chat` and `search`.
+  Without it, `creative` (the Memory Scape image description) uses `low` and `archivist`
+  (the profile behind Insights) uses `medium`; the rest use `ai_thinking_level`.
 - `ai_model_embedding` overrides the Mentor's embedding model (default
   `gemini-embedding-001`).
 - `ai_usage_limits` is JSON that overrides the per-user AI caps, for example

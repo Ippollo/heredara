@@ -71,6 +71,16 @@ export function findByCode(error: unknown, name: string): CodedError | null {
     return null;
 }
 
+/**
+ * Whether a call ended with no readable reply: the connection dropped, or the server
+ * stopped. The Functions SDK then sets the message to the bare code; an error our server
+ * sends always has its own message.
+ */
+export function isNoResponseError(error: unknown): boolean {
+    const found = findByCode(error, 'internal') as { message?: unknown } | null;
+    return found?.message === 'internal';
+}
+
 /** The waitlist error in the cause chain, if any (permission-denied with reason ai-waitlist). */
 function findWaitlist(error: unknown): CodedError | null {
     let current: unknown = error;

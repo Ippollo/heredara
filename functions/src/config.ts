@@ -46,6 +46,18 @@ export const DEFAULT_CONFIG: Record<string, any> = {
 };
 
 /**
+ * Tasks that don't use the global thinking level unless Remote Config says so. At HIGH the
+ * multi-entry and creative models take about a minute, and a phone or tablet can drop the
+ * connection while it waits.
+ */
+export const TASK_THINKING_LEVELS: Readonly<Record<string, string>> = Object.freeze({
+    // Writes the short image description for Memory Scape.
+    creative: 'low',
+    // The core profile behind Insights.
+    archivist: 'medium',
+});
+
+/**
  * Get a Remote Config value by key with caching.
  */
 export async function getRemoteConfigValue(key: string, defaultValue: any): Promise<any> {
@@ -82,7 +94,8 @@ export async function getRemoteConfigValue(key: string, defaultValue: any): Prom
 }
 
 /**
- * Get thinking level for a specific task, with fallback to global setting.
+ * Get thinking level for a specific task: its own Remote Config key, then its default in
+ * TASK_THINKING_LEVELS, then the global setting.
  */
 export async function getThinkingLevel(taskKey: string): Promise<string | null> {
     // First try task-specific key
@@ -95,6 +108,12 @@ export async function getThinkingLevel(taskKey: string): Promise<string | null> 
     if (taskSpecificValue && validLevels.includes(taskSpecificValue.toLowerCase())) {
         const level = taskSpecificValue.toLowerCase();
         logger.info('[ThinkingLevel] Using task-specific level', { taskKey, level });
+        return level;
+    }
+
+    if (Object.hasOwn(TASK_THINKING_LEVELS, taskKey)) {
+        const level = TASK_THINKING_LEVELS[taskKey];
+        logger.info('[ThinkingLevel] Using task default', { taskKey, level });
         return level;
     }
 

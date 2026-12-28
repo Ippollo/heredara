@@ -64,3 +64,26 @@ describe('getRemoteConfigValue', () => {
         expect(getTemplate).toHaveBeenCalledTimes(2);
     });
 });
+
+describe('getThinkingLevel', () => {
+    const withLevels = (levels: Record<string, string>) =>
+        getTemplate.mockResolvedValue({
+            parameters: Object.fromEntries(
+                Object.entries(levels).map(([key, value]) => [key, { defaultValue: { value } }])
+            ),
+        });
+
+    it('uses the task default over the global level for the slow tasks', async () => {
+        withLevels({ ai_thinking_level: 'HIGH' });
+        const { getThinkingLevel } = await load();
+        expect(await getThinkingLevel('creative')).toBe('low');
+        expect(await getThinkingLevel('archivist')).toBe('medium');
+        expect(await getThinkingLevel('chat')).toBe('high');
+    });
+
+    it('lets Remote Config override a task default', async () => {
+        withLevels({ ai_thinking_level_creative: 'HIGH' });
+        const { getThinkingLevel } = await load();
+        expect(await getThinkingLevel('creative')).toBe('high');
+    });
+});

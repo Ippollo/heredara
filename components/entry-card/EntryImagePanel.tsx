@@ -141,6 +141,11 @@ const EntryImagePanel: React.FC<EntryImagePanelProps> = ({
                               ? 'Regenerate image'
                               : 'Create image'}
                     </button>
+                    {isGeneratingArt && (
+                        <p role="status" className="text-xs text-brand-600 text-center">
+                            Keep Heredara open until your image is ready.
+                        </p>
+                    )}
                     {waitlisted && (
                         <p className="text-xs text-brand-600 text-center">
                             Image creation turns on when you&rsquo;re invited to the AI features.

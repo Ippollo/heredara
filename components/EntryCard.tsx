@@ -20,7 +20,11 @@ import {
 } from 'lucide-react';
 import { getEntryAudio, getEntryImage, deleteEntryImage, deleteEntry } from '../services/dbService';
 import { generateMemoryScape } from '../services/geminiService';
-import { AI_WAITLIST_BASE_MESSAGE, getUsageLimitMessage } from '../services/usageLimitMessage';
+import {
+    AI_WAITLIST_BASE_MESSAGE,
+    getUsageLimitMessage,
+    isNoResponseError,
+} from '../services/usageLimitMessage';
 import { useAiAccess } from '../hooks/useAiAccess';
 import { useRetryInFlight } from '../hooks/useRetryInFlight';
 import { formatTime } from '../services/utils';
@@ -393,7 +397,9 @@ const EntryCard: React.FC<EntryCardProps> = React.memo(
                     getUsageLimitMessage(e) ??
                         (code === 'functions/failed-precondition' && e instanceof Error
                             ? e.message
-                            : 'Art generation failed.')
+                            : isNoResponseError(e)
+                              ? "The connection dropped before your image arrived. Keep Heredara open while it's being made, then try again."
+                              : "Couldn't create the image. Please try again.")
                 );
             } finally {
                 setIsGeneratingArt(false);

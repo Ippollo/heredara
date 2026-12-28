@@ -67,6 +67,18 @@ describe('AI calls', () => {
         expect(captured(capture)).not.toContain(SECRET);
     });
 
+    it('names a call that got no readable reply', async () => {
+        call.mockRejectedValue(
+            Object.assign(new Error('internal'), { code: 'functions/internal' })
+        );
+
+        await expect(callCloudFunction('generateMemoryScape', {})).rejects.toThrow();
+
+        expect(reportsOf(capture)[0].message).toBe(
+            'AI call failed: generateMemoryScape (no-response)'
+        );
+    });
+
     it('reports the client timeout', async () => {
         vi.useFakeTimers();
         call.mockReturnValue(new Promise(() => {}));
