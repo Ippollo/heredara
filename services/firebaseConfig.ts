@@ -44,8 +44,10 @@ const projectId = requiredEnv.VITE_FIREBASE_PROJECT_ID as string;
 const firebaseConfig = {
     apiKey: requiredEnv.VITE_FIREBASE_API_KEY as string,
     // Use the Firebase default authDomain in dev to avoid COOP cross-origin popup issues.
-    // A custom domain (VITE_FIREBASE_AUTH_DOMAIN) works in production because 'self'
-    // matches the serving origin. Unset in production means the Firebase default.
+    // In production use a subdomain of its own (auth.example.com), not the app's domain:
+    // Android can open an address on the app's domain in the installed app, which strands
+    // a Google sign-in started in another window. vite-plugins/authDomainCsp.ts allows the
+    // domain in the CSP. Unset in production means the Firebase default.
     authDomain: env.DEV
         ? `${projectId}.firebaseapp.com`
         : env.VITE_FIREBASE_AUTH_DOMAIN || `${projectId}.firebaseapp.com`,

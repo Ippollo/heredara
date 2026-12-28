@@ -115,18 +115,19 @@ cp .env.example .env.local
 
 Fill in the values from the web app config (step 1) and App Check (step 3):
 
-| Variable                       | Value                                                                                            |
-| ------------------------------ | ------------------------------------------------------------------------------------------------ |
-| `VITE_FIREBASE_API_KEY`        | `apiKey` from the web app config                                                                 |
-| `VITE_FIREBASE_PROJECT_ID`     | Your project id                                                                                  |
-| `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` from the web app config                                                          |
-| `VITE_FIREBASE_APP_ID`         | `appId` from the web app config                                                                  |
-| `VITE_FIREBASE_AUTH_DOMAIN`    | Production sign-in domain: your custom domain, or leave empty for `<project-id>.firebaseapp.com` |
-| `VITE_RECAPTCHA_SITE_KEY`      | The reCAPTCHA Enterprise site key                                                                |
-| `VITE_SENTRY_DSN`              | Optional Sentry DSN                                                                              |
+| Variable                       | Value                                                                                         |
+| ------------------------------ | --------------------------------------------------------------------------------------------- |
+| `VITE_FIREBASE_API_KEY`        | `apiKey` from the web app config                                                              |
+| `VITE_FIREBASE_PROJECT_ID`     | Your project id                                                                               |
+| `VITE_FIREBASE_STORAGE_BUCKET` | `storageBucket` from the web app config                                                       |
+| `VITE_FIREBASE_APP_ID`         | `appId` from the web app config                                                               |
+| `VITE_FIREBASE_AUTH_DOMAIN`    | Production sign-in domain (see section 10), or leave empty for `<project-id>.firebaseapp.com` |
+| `VITE_RECAPTCHA_SITE_KEY`      | The reCAPTCHA Enterprise site key                                                             |
+| `VITE_SENTRY_DSN`              | Optional Sentry DSN                                                                           |
 
 These are public values by design. Vite inlines them into the bundle, and also into the
-Content-Security-Policy in `index.html` (the Cloud Functions URL and the Storage bucket).
+Content-Security-Policy in `index.html` (the Cloud Functions URL, the Storage bucket and
+the sign-in domain).
 The app throws a clear error at start-up if a required one is missing.
 
 The Firebase `apiKey` starts with `AIza`, like a Google API key. It is a browser
@@ -215,9 +216,21 @@ gives them one (dry run by default, `--apply` to write).
 
 ## 10. Optional: a custom domain and auth email branding
 
-- **Custom domain:** Hosting > Add custom domain. Then set `VITE_FIREBASE_AUTH_DOMAIN` to
-  it, add it to Authentication > Authorized domains and to the reCAPTCHA key's domain
-  list, and add its origin to `ALLOWED_ORIGINS` in `functions/.env`.
+- **Custom domain:** Hosting > Add custom domain (for example `app.example.com`). Then add
+  it to Authentication > Authorized domains and to the reCAPTCHA key's domain list, and
+  add its origin to `ALLOWED_ORIGINS` in `functions/.env`.
+- **Sign-in domain:** use a separate subdomain such as `auth.example.com`, not the app's
+  own domain. On Android, an address on the app's domain can open in the installed app, so
+  a Google sign-in started in another window can end there with "missing initial state".
+    1. Hosting > Add custom domain: add it to the same site, and wait for "Connected".
+    2. Authentication > Settings > Authorized domains: add it.
+    3. Google Cloud console > Google Auth Platform > Clients > the web client: add
+       `https://auth.example.com/__/auth/handler` to the authorized redirect URIs. Keep the
+       existing ones, which open tabs and older builds still use.
+    4. If the browser API key is restricted by website (APIs & Services > Credentials), add
+       `https://auth.example.com/*`.
+    5. Set `VITE_FIREBASE_AUTH_DOMAIN=auth.example.com`, build and deploy hosting. Do this
+       last: Google sign-in fails if the domain isn't ready.
 - **Auth emails:** Authentication > Templates lets you change the sender name, the
   reply-to address and the message text, and set a custom sender domain.
 - **Auth email links on your domain:** to make password reset and verification links

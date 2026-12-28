@@ -4,6 +4,7 @@ import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { sentryVitePlugin } from '@sentry/bundler-plugins/vite';
 import fs from 'fs';
+import { authDomainCsp } from './vite-plugins/authDomainCsp';
 import { secretGuard } from './vite-plugins/secretGuard';
 
 // Sentry source maps: only for a build that can upload them. The plugin reads
@@ -91,6 +92,7 @@ export default defineConfig(({ command, mode }) => {
             // Fails `vite build`, warns in `vite` dev, on any secret reaching the client.
             secretGuard(SECRET_GUARD_OPTIONS),
             legacyDevProxy(),
+            authDomainCsp(),
             // Must stay last (Sentry's docs).
             ...(command === 'build' && canUploadSourceMaps()
                 ? sentryVitePlugin({ telemetry: false })
