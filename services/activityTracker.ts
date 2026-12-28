@@ -1,6 +1,6 @@
 /**
- * Tracks work that the idle auto-lock must not interrupt: recordings in
- * progress and entry saves. Module-level so that any recorder or save in the app
+ * Tracks work that the idle auto-lock and the reload after a deploy (loadView) must not
+ * interrupt: recordings in progress, entry saves and entries being processed. Module-level so that any recorder or save in the app
  * can report itself without being wired to the lock.
  */
 

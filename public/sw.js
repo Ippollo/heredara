@@ -28,8 +28,17 @@ function routeFor(requestUrl, mode, method, origin) {
     return 'passthrough';
 }
 
+/**
+ * Whether a response is really a build file. A file that a deploy removed could come back
+ * as the app's HTML page, which must never be stored or served under the file's name.
+ */
+function isBuildFile(response) {
+    const type = response.headers.get('content-type') || '';
+    return response.ok && response.type === 'basic' && !/text\/html/i.test(type);
+}
+
 if (typeof module !== 'undefined' && module.exports) {
-    module.exports = { routeFor, CACHE_NAME, SHELL_URL };
+    module.exports = { routeFor, isBuildFile, CACHE_NAME, SHELL_URL };
 }
 
 if (
@@ -82,17 +91,18 @@ if (
 
         // cache-first for hashed build assets
         event.respondWith(
-            caches.match(request).then(
-                (cached) =>
-                    cached ||
-                    fetch(request).then((response) => {
-                        if (response.ok && response.type === 'basic') {
-                            const copy = response.clone();
-                            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-                        }
-                        return response;
-                    })
-            )
+            caches.match(request).then((cached) => {
+                if (cached && isBuildFile(cached)) return cached;
+                // no-cache: a "not found" for this name may be in the browser's own cache, where
+                // /assets/ replies are kept for a year. A rollback can bring the file back.
+                return fetch(new Request(request, { cache: 'no-cache' })).then((response) => {
+                    if (isBuildFile(response)) {
+                        const copy = response.clone();
+                        caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+                    }
+                    return response;
+                });
+            })
         );
     });
 }

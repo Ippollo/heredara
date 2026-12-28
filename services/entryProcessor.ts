@@ -7,6 +7,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import { AiResponse, JournalEntry, ProcessingStage } from '../types';
+import { beginActivity } from './activityTracker';
 import { saveEntry } from './dbService';
 import { recordEntryIdForBlob } from './recordingSessionStore';
 import { reportFailure } from './failureReport';
@@ -165,6 +166,16 @@ function isRecordingNotFound(error: unknown): boolean {
     return (error as { code?: string } | null)?.code === 'functions/not-found';
 }
 
+/** Runs work on an entry as activity, so the app never locks or reloads in the middle. */
+async function asActivity<T>(work: () => Promise<T>): Promise<T> {
+    const end = beginActivity();
+    try {
+        return await work();
+    } finally {
+        end();
+    }
+}
+
 type GeminiService = typeof import('./geminiService');
 
 /** Transcribes the stored recording; a missing recording gets a clear message. */
@@ -191,15 +202,26 @@ async function transcribeStored(gemini: GeminiService, entryId: string): Promise
  *
  * @returns The ID of the created entry
  */
-export async function processNewEntry(
+export function processNewEntry(
     input: Blob | string,
     duration: number,
     callbacks: ProcessEntryCallbacks,
-    options?: {
-        promptText?: string;
-        /** Called with the new entry's id as soon as it exists, before analysis starts. */
-        onCreated?: (id: string) => void;
-    }
+    options?: ProcessEntryOptions
+): Promise<string> {
+    return asActivity(() => runNewEntry(input, duration, callbacks, options));
+}
+
+interface ProcessEntryOptions {
+    promptText?: string;
+    /** Called with the new entry's id as soon as it exists, before analysis starts. */
+    onCreated?: (id: string) => void;
+}
+
+async function runNewEntry(
+    input: Blob | string,
+    duration: number,
+    callbacks: ProcessEntryCallbacks,
+    options?: ProcessEntryOptions
 ): Promise<string> {
     const tempId = uuidv4();
     const isAudio = input instanceof Blob;
@@ -359,7 +381,7 @@ export function retryFailedEntry(
     entry: JournalEntry,
     options?: RetryOptions
 ): Promise<JournalEntry> {
-    return trackRetry(entry.id, () => runRetry(entry, options));
+    return trackRetry(entry.id, () => asActivity(() => runRetry(entry, options)));
 }
 
 interface RetryOptions {
@@ -416,7 +438,11 @@ async function runRetry(entry: JournalEntry, options?: RetryOptions): Promise<Jo
  * audio; one with no stored recording keeps its transcript and only the analysis is
  * re-run. A text entry is analyzed again from its text.
  */
-export async function reanalyzeEntry(entry: JournalEntry): Promise<JournalEntry> {
+export function reanalyzeEntry(entry: JournalEntry): Promise<JournalEntry> {
+    return asActivity(() => runReanalysis(entry));
+}
+
+async function runReanalysis(entry: JournalEntry): Promise<JournalEntry> {
     const gemini = await import('./geminiService');
     if (entry.inputType === 'text') {
         return applyAnalysis(entry, await gemini.analyzeEntry(entry.transcription, entry.prompt));

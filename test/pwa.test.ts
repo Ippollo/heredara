@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import vm from 'node:vm';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 const sandbox = { module: { exports: {} as Record<string, unknown> }, URL };
 vm.runInNewContext(readFileSync('public/sw.js', 'utf8'), sandbox);
@@ -10,6 +10,11 @@ const routeFor = sandbox.module.exports.routeFor as (
     method: string,
     origin?: string
 ) => string;
+const isBuildFile = sandbox.module.exports.isBuildFile as (response: {
+    ok: boolean;
+    type: string;
+    headers: Headers;
+}) => boolean;
 const O = 'https://heredara.app';
 
 describe('service worker routing', () => {
@@ -40,6 +45,108 @@ describe('service worker routing', () => {
     it('non-GET passes through', () => {
         expect(routeFor(O + '/assets/a.js', 'cors', 'POST', O)).toBe('passthrough');
         expect(routeFor(O + '/', 'navigate', 'POST', O)).toBe('passthrough');
+    });
+});
+
+describe('service worker asset cache', () => {
+    const response = (contentType: string, ok = true) => ({
+        ok,
+        type: 'basic',
+        headers: new Headers({ 'content-type': contentType }),
+    });
+    it('keeps build files', () => {
+        expect(isBuildFile(response('text/javascript; charset=utf-8'))).toBe(true);
+        expect(isBuildFile(response('text/css'))).toBe(true);
+    });
+    it('never keeps the HTML page or an error under the name of a build file', () => {
+        expect(isBuildFile(response('text/html; charset=utf-8'))).toBe(false);
+        expect(isBuildFile(response('text/javascript', false))).toBe(false);
+    });
+});
+
+describe('service worker asset requests', () => {
+    const URL_A = O + '/assets/View-abc.js';
+    const js = () => ({ kind: 'js', type: 'text/javascript' });
+    const html = () => ({ kind: 'html', type: 'text/html' });
+
+    /** Runs the worker's own fetch handler over a fake cache and network. */
+    const run = async (
+        stored: { kind: string; type: string } | undefined,
+        network: { kind: string; type: string; ok?: boolean }
+    ) => {
+        const asResponse = (r: { kind: string; type: string; ok?: boolean }) => ({
+            kind: r.kind,
+            ok: r.ok ?? true,
+            type: 'basic',
+            headers: new Headers({ 'content-type': r.type }),
+            clone() {
+                return this;
+            },
+        });
+        const put = vi.fn();
+        const fetchMock = vi.fn(async () => asResponse(network));
+        const handlers: Record<string, (event: unknown) => void> = {};
+        vm.runInNewContext(readFileSync('public/sw.js', 'utf8'), {
+            URL,
+            fetch: fetchMock,
+            Request: class {
+                constructor(
+                    public original: unknown,
+                    public init: { cache: string }
+                ) {}
+            },
+            caches: {
+                match: async () => stored && asResponse(stored),
+                open: async () => ({ put }),
+            },
+            self: {
+                registration: {},
+                location: { origin: O },
+                addEventListener: (name: string, fn: (event: unknown) => void) => {
+                    handlers[name] = fn;
+                },
+            },
+        });
+        let reply!: Promise<{ kind: string }>;
+        handlers.fetch({
+            request: { url: URL_A, mode: 'cors', method: 'GET' },
+            respondWith: (r: Promise<{ kind: string }>) => (reply = r),
+        });
+        const response = await reply;
+        await Promise.resolve();
+        return { kind: response.kind, fetchMock, put };
+    };
+
+    it('serves a stored build file without the network', async () => {
+        const { kind, fetchMock } = await run(js(), html());
+        expect(kind).toBe('js');
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+    it('fetches past the browser cache, then stores the file', async () => {
+        const { kind, fetchMock, put } = await run(undefined, js());
+        expect(kind).toBe('js');
+        const [request] = fetchMock.mock.calls[0] as unknown as [{ init: { cache: string } }];
+        expect(request.init.cache).toBe('no-cache');
+        expect(put).toHaveBeenCalledTimes(1);
+    });
+    it('replaces an HTML page stored under the name of a build file', async () => {
+        const { kind, put } = await run(html(), js());
+        expect(kind).toBe('js');
+        expect(put).toHaveBeenCalledTimes(1);
+    });
+    it('does not store a missing file', async () => {
+        const { put } = await run(undefined, { ...html(), ok: false });
+        expect(put).not.toHaveBeenCalled();
+    });
+});
+
+describe('hosting rewrites', () => {
+    const { hosting } = JSON.parse(readFileSync('firebase.json', 'utf8'));
+    it('sends every address to the app except a missing build file, which is a 404', () => {
+        const toApp = hosting.rewrites.filter(
+            (r: { destination?: string }) => r.destination === '/index.html'
+        );
+        expect(toApp.map((r: { source: string }) => r.source)).toEqual(['!/assets/**']);
     });
 });
 

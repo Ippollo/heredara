@@ -12,6 +12,7 @@ import { useRecordingLeaveGuard } from './hooks/useRecordingLeaveGuard';
 import { useRecordingRecovery } from './hooks/useRecordingRecovery';
 import { RecordingLeaveDialog, RecoveredRecordingDialog } from './components/RecordingDialogs';
 import { isActivityInProgress } from './services/activityTracker';
+import { loadView } from './services/loadView';
 import { logoutUser } from './services/authService';
 import { withFirstName } from './services/utils/authorName';
 import {
@@ -23,10 +24,12 @@ import { useTheme } from './contexts/ThemeContext';
 import { useJournal } from './contexts/JournalContext';
 
 // Lazy load modals and special routes
-const SettingsModal = lazy(() => import('./components/SettingsModal'));
-const LegacyPortal = lazy(() => import('./components/legacy/LegacyPortal'));
+const SettingsModal = lazy(() => loadView(() => import('./components/SettingsModal')));
+const LegacyPortal = lazy(() => loadView(() => import('./components/legacy/LegacyPortal')));
 const OnboardingTour = lazy(() =>
-    import('./components/OnboardingTour').then((module) => ({ default: module.OnboardingTour }))
+    loadView(() => import('./components/OnboardingTour')).then((module) => ({
+        default: module.OnboardingTour,
+    }))
 );
 
 function App() {
