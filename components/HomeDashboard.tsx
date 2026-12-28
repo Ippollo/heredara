@@ -198,17 +198,19 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
                 {/* MAIN CONTENT AREA */}
                 <div className="flex-1 min-h-0 flex flex-col gap-6 lg:gap-8">
-                    {/* HERO: RECORDER (Flex Grow) */}
+                    {/* HERO: RECORDER. Grows to fill the screen, and never gets shorter than its
+                        contents (basis-auto, shrink-0): a prompt makes it taller instead of
+                        pushing the record button out of the box. */}
                     <div
                         ref={recorderRef}
-                        className="flex-1 min-h-[350px] shadow-2xl shadow-brand-900/20 rounded-3xl overflow-hidden relative animate-in fade-in zoom-in duration-500 scroll-mt-20"
+                        className="grow shrink-0 basis-auto flex flex-col min-h-[350px] shadow-2xl shadow-brand-900/20 rounded-3xl overflow-hidden relative animate-in fade-in zoom-in duration-500 scroll-mt-20"
                     >
                         <Recorder
                             {...recorderProps}
                             onRecordingComplete={onRecordingComplete}
                             onTextComplete={onTextComplete}
                             onClearPrompt={onClearPrompt}
-                            className="h-full w-full border-none rounded-none"
+                            className="flex-1 w-full border-none rounded-none"
                             variant="dark"
                         />
                     </div>
