@@ -50,7 +50,8 @@ under the [MIT license](LICENSE).
 - **Other functions:** the legacy portal API, background triggers that keep the profile
   and the Mentor's memory up to date, and account deletion.
 
-[AGENTS.md](AGENTS.md) describes the code layout and data model in more detail.
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) describes the code layout in more detail, and
+[docs/DATA-MODEL.md](docs/DATA-MODEL.md) the stored data.
 
 ## Privacy model
 

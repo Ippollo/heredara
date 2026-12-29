@@ -98,11 +98,11 @@ Copy the example and edit it:
 cp functions/.env.example functions/.env
 ```
 
-| Variable            | Meaning                                                                                                                                                                                                              |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `VERTEX_AI_ENABLED` | `true` to use Vertex AI. Anything other than `false` means on.                                                                                                                                                       |
-| `PROTECTED_UIDS`    | Comma-separated Firebase Auth user ids that account deletion must never delete. Empty protects nothing. You can only know your uid after you sign up; add it then and redeploy.                                      |
-| `ALLOWED_ORIGINS`   | Comma-separated extra browser origins allowed to call the public legacy portal API, such as `https://app.example.com`. `https://<project-id>.web.app` and `https://<project-id>.firebaseapp.com` are always allowed. |
+| Variable            | Meaning                                                                                                                                                                                                                                                           |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `VERTEX_AI_ENABLED` | `true` to use Vertex AI. Anything other than `false` means on.                                                                                                                                                                                                    |
+| `PROTECTED_UIDS`    | Comma-separated Firebase Auth user ids that account deletion must never delete. Empty protects nothing. You can only know your uid after you sign up; add it then and redeploy.                                                                                   |
+| `ALLOWED_ORIGINS`   | Comma-separated extra browser origins allowed to call the public legacy portal API, such as `https://app.example.com`. `https://<project-id>.web.app` and `https://<project-id>.firebaseapp.com` are always allowed (the project id comes from `GCLOUD_PROJECT`). |
 
 `functions/.env` is gitignored, and `firebase deploy` uploads it as plain environment
 variables. It is for non-secret configuration only.
@@ -127,8 +127,11 @@ Fill in the values from the web app config (step 1) and App Check (step 3):
 
 These are public values by design. Vite inlines them into the bundle, and also into the
 Content-Security-Policy in `index.html` (the Cloud Functions URL, the Storage bucket and
-the sign-in domain).
-The app throws a clear error at start-up if a required one is missing.
+the sign-in domain). The `%VITE_FIREBASE_PROJECT_ID%` and `%VITE_FIREBASE_STORAGE_BUCKET%`
+placeholders are filled by Vite, and the sign-in domain by `vite-plugins/authDomainCsp.ts`.
+The app reads them in `services/firebaseConfig.ts`, which throws a clear error at start-up if
+a required one is missing. `.env.local` is gitignored. The Firebase web config lives in env,
+not in code. CI builds with placeholder values (`.github/workflows/ci.yml`).
 
 The Firebase `apiKey` starts with `AIza`, like a Google API key. It is a browser
 identifier, not a secret, and `secretGuard` allows exactly the value you put in
@@ -154,9 +157,12 @@ SENTRY_PROJECT=<your-project-slug>
 
 The build then generates hidden source maps, uploads them with a release named after the
 current git commit, tells the SDK that release, and deletes the `.map` files from `dist/`
-so none are deployed. The token is read only by the build process and never reaches the
-bundle (`secretGuard` fails the build if a Sentry token appears in it). Without the file
-or a `SENTRY_AUTH_TOKEN` environment variable, the build skips all of this.
+so none are deployed. `vite.config.ts` does this by adding `sentryVitePlugin`
+(`@sentry/bundler-plugins`). Leave `build.sourcemap` unset, or the maps stay in `dist/` and
+get deployed. Never put the token in a `VITE_` variable or `define`. The token is read only
+by the build process and never reaches the bundle (`secretGuard` fails the build if a Sentry
+token appears in it). Without the file or a `SENTRY_AUTH_TOKEN` environment variable, the
+build skips all of this.
 
 ## 8. Set up Remote Config
 
