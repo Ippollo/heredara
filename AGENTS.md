@@ -37,6 +37,7 @@ These rules stay in force:
 ## Don't break these
 
 - **Deploying updates the live app.** Ask the owner before running `firebase deploy`.
+- **The live app holds real people's journals.** Ask the owner before running anything that changes or deletes stored user data.
 - **Account deletion must stay complete.** Add any new per-user collection or Storage path to `deleteAllUserData` in `functions/accountDeletion.ts`.
 - **Entry deletion too.** Add any new per-entry file to `entryFilePaths` in `functions/entryFileCleanup.ts`.
 - **Crisis guidance comes first.** Keep the block from `functions/src/chatSafety.ts` in every chat prompt, before any journal text.
@@ -49,6 +50,19 @@ These rules stay in force:
 - **Leave `build.sourcemap` unset**, or source maps get deployed.
 - **Don't extend the legacy portal** or clone chat. They are kept working only.
 - **Don't log personal information.** Sentry reports leave it out, and the sign-up log holds the uid only.
+
+## How to write code here
+
+- **Test what matters.** Add tests for a new feature's critical paths and for business logic. Skip purely visual components. Coverage is a signal, not a target.
+- **Avoid new `any` types.** Use `unknown` when a type can't be known. If `any` is needed, say why in a comment.
+- **Comment on why, not what.**
+- **Style with Tailwind CSS 4**, using its current class names (`shrink-0`, not `flex-shrink-0`).
+- **Use React Context for shared state.** Don't add a state library.
+- **Keep outside services behind `services/`.** Components don't call Firestore, Storage or the AI function directly.
+- **Never leave the user stuck.** Show progress during AI calls. On an error, say in plain words what happened and what to do next, with a retry where one can help.
+- **Confirm before deleting.** Anything a user can't undo needs a confirmation step.
+- **Keep the main flows usable by keyboard and screen reader.**
+- **Think before adding a dependency.** Check its size and upkeep, and load heavy ones lazily.
 
 ## Where things live
 
