@@ -3,10 +3,7 @@
 This doc lists Heredara's Firestore documents and fields, and who can read and write them.
 
 Collections: `/users/{userId}` (profile and settings fields), `/users/{userId}/entries/`,
-`/user_profiles/{userId}` (coreProfile only).
-
-Also stored, but not detailed here: `/users/{userId}/pinnedInsights/` (pinned Mentor insights,
-`services/pinnedInsightsService.ts`), and the server-only legacy portal collections
+`/user_profiles/{userId}` (coreProfile only), and the server-only legacy portal collections
 `legacyPortalIndex`, `legacyAccessLinks` and `legacy_access_logs`.
 
 Firebase Storage is the media hosting: audio and images under `users/{userId}/`, stored as
@@ -92,6 +89,16 @@ Mentor recall of older entries. Server only (`functions/handlers/mentorMemory.ts
 
 When the backfill of existing entries last completed.
 
+## `/users/{userId}/pinnedInsights/{pinId}`
+
+Insights pinned in the Mentor (`services/pinnedInsightsService.ts`).
+
+| Field       | Type / meaning                                              |
+| ----------- | ----------------------------------------------------------- |
+| `text`      | string: the pinned message                                  |
+| `pinnedAt`  | number                                                      |
+| `messageId` | string: the chat message it came from; absent on older pins |
+
 ## `/users/{userId}`
 
 The profile document. Settings are fields on it.
@@ -117,3 +124,44 @@ Holds `coreProfile` (object; see `CoreProfile` in `types.ts`):
 | `lifeThemes`, `coreValues`, `keyPeople`, `pillars`, `suggestedPrompts`, `connections`, `values` | arrays  |
 | `writingStyle`, `emotionalBaseline`, `sentimentTrend`                                           | strings |
 | `entryCount`, `lastAnalyzedAt`, `version`                                                       | numbers |
+
+## `/legacyPortalIndex/{accessKey}`
+
+Finds a portal from the key in its URL. Clients can't read or write it; the
+`onLegacyConfigChange` trigger keeps it in line with the owner's `legacyConfig`
+(`functions/legacyPortalIndexSync.ts`). It is only a lookup: the portal API checks the
+owner's live config before opening anything.
+
+| Field         | Type / meaning                              |
+| ------------- | ------------------------------------------- |
+| `ownerUid`    | string: whose portal it is                  |
+| `recipientId` | string: the recipient in the owner's config |
+| `updatedAt`   | ISO date string                             |
+
+## `/legacyAccessLinks/{uid}_{accessKey}`
+
+Lets a signed-in recipient reopen a portal without typing the legacy key. Clients can't read
+or write it; the portal API's `link` action does (`functions/legacyPublicApi.ts`).
+
+| Field                                              | Type / meaning                                                  |
+| -------------------------------------------------- | --------------------------------------------------------------- |
+| `uid`                                              | string: the recipient's account                                 |
+| `accessKey`, `ownerUid`, `recipientId`             | strings: which portal, as in the index                          |
+| `keyFingerprint`                                   | string: ties the link to the legacy key it was created with     |
+| `recipientName`, `authorName`, `dedicationMessage` | copies from when it was linked, used if a live value is missing |
+| `linkedAt`                                         | timestamp                                                       |
+
+## `/legacy_access_logs/{autoId}`
+
+One document per logged portal request. Clients can't read or write it
+(`logAccess` in `functions/legacyPublicApi.ts`).
+
+| Field       | Type / meaning                                                             |
+| ----------- | -------------------------------------------------------------------------- |
+| `accessKey` | string                                                                     |
+| `ip`        | string: the visitor's address as Hosting forwards it; can be forged        |
+| `edge`      | string: the connecting address; can't be forged                            |
+| `action`    | string, such as `link` or `checkAccess`                                    |
+| `success`   | boolean                                                                    |
+| `timestamp` | timestamp                                                                  |
+| `expireAt`  | 90 days later; deletes the log only if a TTL policy is on (see `SETUP.md`) |

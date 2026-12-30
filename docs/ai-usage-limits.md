@@ -82,16 +82,16 @@ Also bound the input sizes, which is cheap and stops the large single calls:
 - **Check and count:** one transaction before the model call. It reads the day document (plus the month document for images). If the cap is reached, it throws `HttpsError('resource-exhausted', …)`. Otherwise it increments with `FieldValue.increment(1)`.
     - It's done as one wrapper in the `processAIRequest` switch, keyed by action, so no handler can skip it. A unit test fails if an action has no group.
 - **Refund:** if the handler throws before or during the model call, decrement by 1 (best effort, outside the transaction). A user isn't charged a slot for our failures.
-- **Firestore rules: needs a change.** `match /users/{userId}/{document=**}` currently lets the owner write **anything** under their user doc, which would include their own counters. Narrow it like this:
+- **Firestore rules (done):** an owner can read everything under their user doc, but can't write their own counters:
 
     ```
     match /{collection}/{document=**} {
       allow read: if isOwner(userId);
-      allow write: if isOwner(userId) && !(collection in ['aiUsage', 'mentorMemory']);
+      allow write: if isOwner(userId) && !(collection in ['aiUsage', 'mentorMemory', 'aiAccess']);
     }
     ```
 
-    The same rule also stops clients writing `mentorMemory`, which AGENTS.md calls server-only but the rules currently allow.
+    The same rule stops clients writing `mentorMemory` and `aiAccess`, which are also server-only.
 
 - **Old day documents:** optionally add an `expireAt` field (90 days) and a Firestore TTL policy (a console step for the owner; see SETUP.md).
 
