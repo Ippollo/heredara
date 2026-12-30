@@ -189,6 +189,7 @@ describe('sign-out clearing', () => {
         // Display preferences stay, so signing back in doesn't reset them.
         localStorage.setItem('heredara_theme_u1', 'dark');
         localStorage.setItem('heredara_memoryscape_defaults_u1', '{}');
+        localStorage.setItem('heredara_microphone_u1', 'usb');
         localStorage.setItem('vocal_journal_onboarding_completed_u1', 'true');
         const reload = vi.fn();
 
@@ -197,6 +198,7 @@ describe('sign-out clearing', () => {
         expect(storage.keys().sort()).toEqual(
             [
                 'heredara_memoryscape_defaults_u1',
+                'heredara_microphone_u1',
                 'heredara_textDraft_u2',
                 'heredara_theme_u1',
                 'vocal_journal_onboarding_completed_u1',

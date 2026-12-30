@@ -112,6 +112,33 @@ describe('JournalContext: loading', () => {
     });
 });
 
+describe('JournalContext: microphone', () => {
+    it('remembers the choice on this device, and ignores one from the old picker', async () => {
+        // test/setup.ts stubs localStorage without storing anything; use a working one here.
+        const stored = new Map([['vocal_journal_selected_input_u1', 'old-mic']]);
+        vi.stubGlobal('localStorage', {
+            getItem: (key: string) => stored.get(key) ?? null,
+            setItem: (key: string, value: string) => stored.set(key, value),
+            removeItem: (key: string) => stored.delete(key),
+        });
+        const first = renderHook(() => useJournal(), { wrapper });
+        await act(async () => {});
+        expect(first.result.current.selectedInputId).toBe('default');
+        act(() => first.result.current.setSelectedInputId('usb'));
+        first.unmount();
+
+        const second = renderHook(() => useJournal(), { wrapper });
+        await act(async () => {});
+        expect(second.result.current.selectedInputId).toBe('usb');
+
+        // Signing out resets the screen but keeps the choice for the next sign-in.
+        act(() => second.result.current.clearUserSettings());
+        expect(second.result.current.selectedInputId).toBe('default');
+        expect(stored.get('heredara_microphone_u1')).toBe('usb');
+        vi.unstubAllGlobals();
+    });
+});
+
 describe('JournalContext: gallery image cache', () => {
     const withCache = async () => {
         db.getAllEntries.mockResolvedValue([entry('a'), entry('b')]);

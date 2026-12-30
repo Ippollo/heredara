@@ -99,6 +99,7 @@ Hooks wrap media input, the app lock, caching and AI features, and work closely 
 - `useIdleLock.ts`: locks after 5 minutes idle, never during a recording or save.
 - `useAudioRecorder.ts`: media input.
 - `useMentorChat.ts`, `useLegacyCloneChat.ts`: the text chats. The clone chat goes through `legacyPublicApi`.
+- `useMicrophones.ts`: the connected microphones, for the menu on the Record screen. Browsers hide the names until the first recording, so the menu appears after it.
 - `useTimeBasedCache.ts`: localStorage cache with an expiry time.
 
 ### Services (`services/`)

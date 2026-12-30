@@ -86,10 +86,11 @@ export const deleteAccount = async (): Promise<void> => {
 const SHARED_CONTENT_KEYS = ['heredara_biographer_cache_v1'];
 
 // Per-user display preferences that hold no journal content. Sign-out keeps them, so
-// signing back in doesn't reset the theme or image style or flash the onboarding tour.
+// signing back in doesn't reset the theme, image style or microphone or flash the onboarding tour.
 const PREFERENCE_KEY_PREFIXES = [
     'heredara_theme_',
     'heredara_memoryscape_defaults_',
+    'heredara_microphone_',
     'vocal_journal_onboarding_completed_',
 ];
 
@@ -102,7 +103,7 @@ const OLD_LOCAL_DB = 'VocalJournalDB';
  * the shared content caches, and its unsaved recordings. Other accounts' keys on
  * this device are kept. Each step is best effort. Sign-out passes `keepRecordings` so an
  * unsaved recording survives (recovery offers it to this uid on the next sign-in), and
- * `keepPreferences` so display preferences (theme, image style, onboarding done) stay.
+ * `keepPreferences` so display preferences (theme, image style, microphone, onboarding done) stay.
  */
 export const clearLocalAccountData = async (
     uid: string,
