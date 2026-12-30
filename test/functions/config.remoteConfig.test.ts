@@ -78,7 +78,8 @@ describe('getThinkingLevel', () => {
         const { getThinkingLevel } = await load();
         expect(await getThinkingLevel('creative')).toBe('low');
         expect(await getThinkingLevel('archivist')).toBe('medium');
-        expect(await getThinkingLevel('chat')).toBe('high');
+        expect(await getThinkingLevel('chat')).toBe('low');
+        expect(await getThinkingLevel('singleEntry')).toBe('high');
     });
 
     it('lets Remote Config override a task default', async () => {
