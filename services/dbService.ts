@@ -1,4 +1,4 @@
-import { JournalEntry, UserProfile, LifeThemes, CoreProfile } from '../types';
+import { JournalEntry, UserProfile, CoreProfile } from '../types';
 import { beginActivity } from './activityTracker';
 import { handleAudioSaved } from './recordingSessionStore';
 import { logError, logWarning } from './loggingService';
@@ -802,38 +802,6 @@ export const getLegacyDedicationAudio = async (): Promise<Blob | undefined> => {
         return await response.blob();
     } catch {
         return undefined;
-    }
-};
-
-// --- LIFE THEMES (Legacy Training Optimization) ---
-
-export const getLifeThemes = async (): Promise<LifeThemes | null> => {
-    try {
-        const user = await ensureAuth();
-        if (!user) return null;
-
-        const docRef = doc(db, 'users', user.uid, 'profile', 'lifeThemes');
-        const snap = await getDoc(docRef);
-
-        if (snap.exists()) {
-            return snap.data() as LifeThemes;
-        }
-        return null;
-    } catch (e) {
-        console.error('Failed to get life themes', e);
-        return null;
-    }
-};
-
-export const saveLifeThemes = async (themes: LifeThemes): Promise<void> => {
-    try {
-        const user = await ensureAuth();
-        if (!user) return;
-
-        const docRef = doc(db, 'users', user.uid, 'profile', 'lifeThemes');
-        await setDoc(docRef, themes);
-    } catch (e) {
-        console.error('Failed to save life themes', e);
     }
 };
 
