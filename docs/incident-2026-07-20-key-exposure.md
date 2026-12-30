@@ -427,7 +427,7 @@ implied.
 
 Note the commitments in it — steps 4–8 and the offer to report back on the audit
 logs. If reinstated, following through matters; the appeal is the reason the
-[Resume here](#-resume-here-when-the-appeal-comes-back) ordering puts
+[Resume here](#-resume-here) ordering puts
 investigation before key regeneration.
 
 ---
