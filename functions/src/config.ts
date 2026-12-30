@@ -48,11 +48,13 @@ export const DEFAULT_CONFIG: Record<string, any> = {
 /**
  * Tasks that don't use the global thinking level unless Remote Config says so. At HIGH the
  * multi-entry and creative models take about a minute, and a phone or tablet can drop the
- * connection while it waits.
+ * connection while it waits. A short Mentor reply took over 30 seconds.
  */
 export const TASK_THINKING_LEVELS: Readonly<Record<string, string>> = Object.freeze({
     // Writes the short image description for Memory Scape.
     creative: 'low',
+    // The Mentor: a conversation needs a quick reply, usually 2-4 sentences.
+    chat: 'low',
     // The core profile behind Insights.
     archivist: 'medium',
 });
