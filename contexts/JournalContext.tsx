@@ -102,7 +102,7 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
     const [isProcessing, setIsProcessing] = useState(false);
 
     // 2. Settings State
-    const [selectedInputId, setSelectedInputId] = useState('default');
+    const [selectedInputId, setSelectedInputIdState] = useState('default');
     const [voiceSettings, setVoiceSettings] = useState<UserVoiceSettings>(DEFAULT_VOICE_SETTINGS);
 
     // 3. Caches
@@ -180,10 +180,12 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
         const loadUserStates = async () => {
             if (!user) return;
 
-            // The microphone follows the browser default (Settings has no picker any more).
-            // A device id saved by the old picker is dropped: the recorder asks for it with
-            // `exact`, so a stale one would make recording fail with no way to change it.
+            // The microphone picked on this device. An id saved by the old Settings picker is
+            // dropped, not carried over: that microphone may be long gone.
             localStorage.removeItem(`vocal_journal_selected_input_${user.uid}`);
+            setSelectedInputIdState(
+                localStorage.getItem(`heredara_microphone_${user.uid}`) || 'default'
+            );
 
             // Voice settings (Local)
             const savedVoice = localStorage.getItem(`vocal_journal_voice_settings_${user.uid}`);
@@ -364,9 +366,18 @@ export const JournalProvider: React.FC<{ children: React.ReactNode }> = ({ child
         cancelBacklog();
     }, [cancelBacklog]);
 
+    // Remembered per device: a microphone id means nothing on another one.
+    const setSelectedInputId = useCallback(
+        (id: string) => {
+            setSelectedInputIdState(id);
+            if (user) localStorage.setItem(`heredara_microphone_${user.uid}`, id);
+        },
+        [user]
+    );
+
     const clearUserSettings = useCallback(() => {
         setVoiceSettings(DEFAULT_VOICE_SETTINGS);
-        setSelectedInputId('default');
+        setSelectedInputIdState('default');
         if (user) {
             localStorage.removeItem(`vocal_journal_voice_settings_${user.uid}`);
             // Key of the removed processing settings; cleared for users who still have it.

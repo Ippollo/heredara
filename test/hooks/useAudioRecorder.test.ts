@@ -333,6 +333,16 @@ describe('useAudioRecorder', () => {
         expect((call?.audio as MediaTrackConstraints).deviceId).toBeUndefined();
     });
 
+    it('names the microphone the browser actually opened', async () => {
+        vi.mocked(navigator.mediaDevices.getUserMedia).mockResolvedValueOnce({
+            getTracks: () => [{ stop: vi.fn(), label: 'Default - Webcam Mic' }],
+        } as unknown as MediaStream);
+        const hook = render();
+        await start(hook);
+
+        expect(hook.result.current.inputLabel).toBe('Webcam Mic');
+    });
+
     it('reports a microphone failure through onError, without alert()', async () => {
         vi.spyOn(console, 'error').mockImplementation(() => {});
         vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValueOnce(

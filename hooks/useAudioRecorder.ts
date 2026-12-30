@@ -78,6 +78,8 @@ export function useAudioRecorder({
     const [timer, setTimer] = useState(0);
     const [analyser, setAnalyser] = useState<AnalyserNode | null>(null);
     const [status, setStatus] = useState<RecordingStatus>('idle');
+    // The microphone actually being recorded, which can differ from the one asked for.
+    const [inputLabel, setInputLabel] = useState('');
 
     // Latest callbacks, so a recording that outlives a render uses current ones.
     const callbacksRef = useRef({
@@ -267,6 +269,8 @@ export function useAudioRecorder({
             }
 
             streamRef.current = stream;
+            // Chrome puts "Default - " in front of the name when no microphone was picked.
+            setInputLabel((stream.getTracks()[0]?.label ?? '').replace(/^Default - /, ''));
 
             // Setup audio context for visualization
             const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -564,6 +568,7 @@ export function useAudioRecorder({
         timer,
         analyser,
         status,
+        inputLabel,
         isPaused: status === 'paused',
         startRecording,
         pauseRecording,

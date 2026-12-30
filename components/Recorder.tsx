@@ -10,8 +10,9 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { LivingLines } from './ProcessingAnimations';
 import { RecorderState, Prompt } from '../types';
 import { useAudioRecorder, MIN_RECORDING_SECONDS } from '../hooks/useAudioRecorder';
+import { useMicrophones } from '../hooks/useMicrophones';
 import { useConfirm } from './ConfirmDialog';
-import { RecorderAudioMode, RecorderToolbar } from './recorder-modes';
+import { MicrophoneMenu, RecorderAudioMode, RecorderToolbar } from './recorder-modes';
 import { useJournal } from '../contexts/JournalContext';
 import { useProcessingProgress, DEFAULT_PROCESSING_MESSAGE } from '../hooks/useProcessingProgress';
 import { useStatus } from './StatusIndicator';
@@ -39,6 +40,7 @@ const Recorder: React.FC<RecorderProps> = ({
     setRecorderState,
     selectedPrompt,
     selectedInputId,
+    onInputIdChange,
     className = '',
     variant = 'default',
     onClearPrompt,
@@ -68,9 +70,17 @@ const Recorder: React.FC<RecorderProps> = ({
     // File input ref
     const audioInputRef = useRef<HTMLInputElement>(null);
 
+    // Microphone. A remembered one that isn't connected right now is skipped, not forgotten:
+    // the default is used, and the choice applies again once it is plugged back in.
+    const { microphones, defaultLabel, refresh: refreshMicrophones } = useMicrophones();
+    const inputId =
+        microphones.length === 0 || microphones.some((m) => m.id === selectedInputId)
+            ? selectedInputId
+            : 'default';
+
     // Audio recorder hook
     const audioRecorder = useAudioRecorder({
-        selectedInputId,
+        selectedInputId: inputId,
         onRecordingComplete: (blob, duration) => {
             onRecordingComplete(blob, duration);
             clearState();
@@ -96,6 +106,13 @@ const Recorder: React.FC<RecorderProps> = ({
         userId: user?.uid,
         promptText: selectedPrompt?.text,
     });
+
+    // The first recording is when the browser starts sharing microphone names.
+    const isCapturing =
+        recorderState === RecorderState.Recording || recorderState === RecorderState.Paused;
+    useEffect(() => {
+        if (isCapturing) void refreshMicrophones();
+    }, [isCapturing, refreshMicrophones]);
 
     const { discardRecording } = audioRecorder;
     const handleDiscardRecording = useCallback(async () => {
@@ -355,6 +372,17 @@ const Recorder: React.FC<RecorderProps> = ({
                         audioRecorder.status === 'recording' || audioRecorder.status === 'paused'
                     }
                     isDark={isDark}
+                    microphone={
+                        <MicrophoneMenu
+                            microphones={microphones}
+                            defaultLabel={defaultLabel}
+                            selectedId={inputId}
+                            onSelect={onInputIdChange}
+                            isRecording={isCapturing}
+                            activeLabel={audioRecorder.inputLabel}
+                            isDark={isDark}
+                        />
+                    }
                     hasText={hasText}
                     onSubmit={submitTextEntry}
                 />

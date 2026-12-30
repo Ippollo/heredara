@@ -11,6 +11,8 @@ interface RecorderToolbarProps {
     /** True while a recording runs, so it cannot be left running out of sight. */
     modeSwitchDisabled?: boolean;
     isDark: boolean;
+    /** Shown on the left in audio mode (the microphone menu). */
+    microphone?: React.ReactNode;
     // Text mode props
     hasText?: boolean;
     onSubmit?: () => void;
@@ -21,6 +23,7 @@ const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
     onModeChange,
     modeSwitchDisabled = false,
     isDark,
+    microphone,
     hasText = false,
     onSubmit,
 }) => {
@@ -35,12 +38,12 @@ const RecorderToolbar: React.FC<RecorderToolbarProps> = ({
 
     return (
         <div
-            className={`backdrop-blur-md border-t p-4 flex items-center justify-between z-20 transition-colors duration-500 ${toolbarBg}`}
+            className={`backdrop-blur-md border-t p-4 flex items-center justify-between gap-4 z-20 transition-colors duration-500 ${toolbarBg}`}
         >
-            <div />
+            <div className="min-w-0 flex-1">{mode === 'audio' && microphone}</div>
 
             {/* Right: Mode Switch & Actions */}
-            <div className="flex items-center gap-3">
+            <div className="shrink-0 flex items-center gap-3">
                 {/* Mode Toggle */}
                 <div className={`flex rounded-lg p-1 border ${modeSwitchBg}`}>
                     <button
