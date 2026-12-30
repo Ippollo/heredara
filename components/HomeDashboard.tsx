@@ -119,10 +119,10 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
                 {flashbackEntry ? (
                     <>
-                        <span className="block text-xl lg:text-2xl font-serif font-bold text-brand-900 mb-2 line-clamp-1">
+                        <span className="text-xl lg:text-2xl font-serif font-bold text-brand-900 mb-2 line-clamp-1">
                             {flashbackEntry.title}
                         </span>
-                        <span className="block text-brand-600 text-sm italic line-clamp-2">
+                        <span className="text-brand-600 text-sm italic line-clamp-2">
                             &ldquo;
                             {plainText(flashbackEntry.summary || flashbackEntry.transcription)}
                             &rdquo;
@@ -133,10 +133,10 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
                     </>
                 ) : latestEntry ? (
                     <>
-                        <span className="block text-xl lg:text-2xl font-serif font-bold text-brand-900 mb-1 line-clamp-1">
+                        <span className="text-xl lg:text-2xl font-serif font-bold text-brand-900 mb-1 line-clamp-1">
                             {latestEntry.title}
                         </span>
-                        <span className="block text-brand-600 text-sm leading-relaxed mt-2 line-clamp-2">
+                        <span className="text-brand-600 text-sm leading-relaxed mt-2 line-clamp-2">
                             {plainText(latestEntry.summary || latestEntry.transcription)}
                         </span>
                         <span className="block text-xs font-bold text-brand-600 mt-2">
@@ -151,7 +151,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         <span className="block text-xl lg:text-2xl font-serif font-bold text-brand-900 mb-1">
                             Your Story Begins
                         </span>
-                        <span className="block text-brand-600 text-sm leading-relaxed mt-2 line-clamp-2">
+                        <span className="text-brand-600 text-sm leading-relaxed mt-2 line-clamp-2">
                             Record your first memory using the microphone above.
                         </span>
                     </>
@@ -176,7 +176,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
             {/* Below lg the page scrolls, so this grows with its content (min-h-full and
                 shrink-0, not h-full): pb-20 then clears the phone's bottom bar instead of the
                 last card sitting under it. From lg the dashboard fits the screen, and scrolls only
-                when it can't (a short window with both notices showing). */}
+                when it can't (a short window). */}
             <div className="max-w-6xl mx-auto w-full min-h-full shrink-0 lg:shrink lg:h-full flex flex-col gap-6 lg:gap-8 pb-20 lg:pb-0">
                 {/* GREETING HEADER */}
                 <div className="shrink-0 animate-in fade-in slide-in-from-top-4 duration-700">
@@ -215,8 +215,9 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
                         />
                     </div>
 
-                    {/* BOTTOM GRID (Flex Shrink/Fixed on Desktop, Stacked on Mobile) */}
-                    <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-6 h-auto lg:h-[240px] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
+                    {/* BOTTOM GRID. A minimum height, not a fixed one: long text makes the cards taller
+                        instead of hiding their links. */}
+                    <div className="shrink-0 grid grid-cols-1 md:grid-cols-3 gap-6 lg:min-h-[240px] animate-in fade-in slide-in-from-bottom-4 duration-700 delay-100">
                         {/* 1. On This Day, Latest Memory, or Get Started (2/3 width) */}
                         {memoryEntry ? (
                             <button
@@ -270,7 +271,7 @@ const HomeDashboard: React.FC<HomeDashboardProps> = ({
                                             {dailyPrompt.gapIdentified}
                                         </span>
                                     )}
-                                    <span className="block font-serif text-lg text-brand-800 leading-relaxed line-clamp-3">
+                                    <span className="font-serif text-lg text-brand-800 leading-relaxed line-clamp-3">
                                         &ldquo;{dailyPrompt.text}&rdquo;
                                     </span>
                                 </span>
