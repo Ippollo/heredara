@@ -3,7 +3,7 @@
  */
 
 import React, { useRef, useCallback, useLayoutEffect } from 'react';
-import { ArrowRight, Loader2 } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 interface MentorInputAreaProps {
     inputText: string;
@@ -22,6 +22,7 @@ const MentorInputArea: React.FC<MentorInputAreaProps> = ({
     waitlisted = false,
 }) => {
     const textareaRef = useRef<HTMLTextAreaElement>(null);
+    const canSend = !isTyping && inputText.trim().length > 0;
 
     // Fit the box to its text. Follows the value, not typing, so it also shrinks back
     // when the text is cleared after sending.
@@ -83,19 +84,15 @@ const MentorInputArea: React.FC<MentorInputAreaProps> = ({
                     <button
                         aria-label="Send message"
                         onClick={onSend}
-                        disabled={isTyping || !inputText.trim()}
+                        disabled={!canSend}
                         className={`shrink-0 w-14 h-14 rounded-full flex items-center justify-center shadow-lg transition-all active:scale-95 border border-transparent ${
-                            inputText.trim()
+                            canSend
                                 ? 'bg-brand-600 text-white hover:bg-brand-700'
                                 : 'bg-brand-200 text-brand-600 cursor-not-allowed'
                         }`}
                         title="Send Message"
                     >
-                        {isTyping ? (
-                            <Loader2 className="w-6 h-6 animate-spin" />
-                        ) : (
-                            <ArrowRight className="w-6 h-6" />
-                        )}
+                        <ArrowRight className="w-6 h-6" />
                     </button>
                 </div>
             </div>

@@ -14,6 +14,18 @@ const renderArea = (waitlisted: boolean) =>
         />
     );
 
+describe('MentorInputArea send button', () => {
+    it('is greyed out while a reply is pending, even with a draft, and has no spinner', () => {
+        const { container } = render(
+            <MentorInputArea inputText="draft" onInputChange={vi.fn()} onSend={vi.fn()} isTyping />
+        );
+        const button = screen.getByRole('button', { name: 'Send message' });
+        expect(button).toBeDisabled();
+        expect(button).toHaveClass('cursor-not-allowed');
+        expect(container.querySelector('.animate-spin')).toBeNull();
+    });
+});
+
 describe('MentorInputArea safety line', () => {
     it('says the Mentor is an AI and where to turn in an emergency', () => {
         renderArea(false);
