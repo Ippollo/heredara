@@ -85,7 +85,7 @@ const MentorChat: React.FC<MentorChatProps> = ({ onClose }) => {
     }, [inputText, mentorChat]);
 
     return (
-        <div className="max-w-6xl mx-auto w-full h-full flex flex-col gap-6 lg:gap-8 pb-20 md:pb-0 relative">
+        <div className="max-w-6xl mx-auto w-full h-full flex flex-col gap-6 pb-20 md:pb-0 relative">
             {/* Pin Toast */}
             {pinnedInsights.showToast && (
                 <div className="absolute top-4 left-1/2 -translate-x-1/2 z-50 animate-in fade-in slide-in-from-top-2 duration-300">

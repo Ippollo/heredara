@@ -19,7 +19,7 @@ const MentorHeader: React.FC<MentorHeaderProps> = ({
     onClose,
 }) => {
     return (
-        <div className="shrink-0 flex justify-between items-start mb-6 md:mb-8 animate-in fade-in slide-in-from-top-4 duration-700">
+        <div className="shrink-0 flex justify-between items-start animate-in fade-in slide-in-from-top-4 duration-700">
             <div>
                 <h1 className="text-3xl md:text-4xl lg:text-5xl font-serif font-bold text-brand-900 tracking-tight">
                     Mentor
