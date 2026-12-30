@@ -13,12 +13,23 @@ interface MentorMessageListProps {
     onPinMessage: (id: string, text: string) => void;
 }
 
-// Sub-component: Thinking Indicator. Mounted only while a reply is pending.
+const MentorLabel: React.FC = () => (
+    <div className="flex items-center gap-2">
+        <Compass className="w-3.5 h-3.5" />
+        <span className="text-[11px] font-bold uppercase tracking-widest">Mentor</span>
+    </div>
+);
+
+// Sub-component: Thinking Indicator. Mounted only while a reply is pending, and stands in
+// for the reply: same label, same place.
 const ThinkingIndicator: React.FC = () => {
     const isSlow = useSlowNotice(true);
 
     return (
-        <div className="max-w-3xl mx-auto w-full animate-in fade-in duration-300 my-4">
+        <div className="max-w-3xl mx-auto w-full animate-in fade-in duration-300">
+            <div className="mb-2 text-brand-600">
+                <MentorLabel />
+            </div>
             <div className="pl-5">
                 <div className="flex items-center gap-1.5 h-8 opacity-60">
                     <div
@@ -46,13 +57,15 @@ const ThinkingIndicator: React.FC = () => {
 const MentorMessageList: React.FC<
     MentorMessageListProps & { isTyping: boolean; messagesEndRef: React.RefObject<HTMLDivElement> }
 > = ({ messages, pinnedIds, onPinMessage, isTyping, messagesEndRef }) => {
+    // The empty placeholder of a pending reply is shown by ThinkingIndicator instead.
+    const shown = messages.filter((m) => !(m.isStreaming && !m.text));
+
     return (
         <div className="flex-1 overflow-y-auto p-6 sm:p-10 space-y-6 custom-scrollbar">
-            {messages.map((msg, index) => {
+            {shown.map((msg, index) => {
                 const isUser = msg.role === 'user';
-                const isLastMessage = index === messages.length - 1;
-                const nextIsUser =
-                    index < messages.length - 1 && messages[index + 1].role === 'user';
+                const isLastMessage = index === shown.length - 1;
+                const nextIsUser = index < shown.length - 1 && shown[index + 1].role === 'user';
                 const isPinned = pinnedIds.has(msg.id);
 
                 return (
@@ -73,12 +86,7 @@ const MentorMessageList: React.FC<
                                 </>
                             ) : (
                                 <div className="flex items-center justify-between w-full">
-                                    <div className="flex items-center gap-2">
-                                        <Compass className="w-3.5 h-3.5" />
-                                        <span className="text-[11px] font-bold uppercase tracking-widest">
-                                            Mentor
-                                        </span>
-                                    </div>
+                                    <MentorLabel />
                                     {/* Pin Button */}
                                     {msg.id !== 'intro' && !isErrorMessage(msg) && (
                                         <button
